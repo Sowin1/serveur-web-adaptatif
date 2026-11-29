@@ -72,6 +72,10 @@ export function describeLevel(status: EnergyStatus | null): string {
   return parts.join(' · ');
 }
 
+export function formatDate(iso: string): string {
+  return DATE_FORMAT.format(new Date(iso));
+}
+
 export function describeQuarantine(quarantine: QuarantineInfo): string {
   const since = DATE_FORMAT.format(new Date(quarantine.since));
   if (quarantine.cause === 'manual') {

@@ -1,5 +1,7 @@
 import type {
   EnergyStatus,
+  OptimizationTask,
+  TaskSettings,
   Service,
   ServiceSettings,
   Site,
@@ -97,4 +99,30 @@ export function quarantineSite(siteId: string, reason: string): Promise<Site> {
 
 export function releaseSite(siteId: string): Promise<Site> {
   return send<Site>('POST', `/sites/${siteId}/release`);
+}
+
+export type TaskAction = 'pause' | 'resume' | 'requeue';
+
+export async function fetchTasks(): Promise<OptimizationTask[]> {
+  const data = await request<unknown>('/tasks');
+  if (!Array.isArray(data)) throw new Error('Réponse au mauvais format');
+  return data as OptimizationTask[];
+}
+
+export function updateTask(
+  taskId: string,
+  settings: TaskSettings,
+): Promise<OptimizationTask[]> {
+  return send<OptimizationTask[]>(
+    'POST',
+    `/tasks/${taskId}/settings`,
+    settings,
+  );
+}
+
+export function runTaskAction(
+  taskId: string,
+  action: TaskAction,
+): Promise<OptimizationTask> {
+  return send<OptimizationTask>('POST', `/tasks/${taskId}/${action}`);
 }

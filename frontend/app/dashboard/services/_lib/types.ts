@@ -69,3 +69,31 @@ export interface ServiceSettings {
   priority?: boolean;
   neverAutoStop?: boolean;
 }
+
+export type TaskStatus =
+  'pending' | 'running' | 'suspended' | 'paused' | 'done' | 'failed';
+
+export interface TaskDefinition {
+  id: string;
+  name: string;
+  description: string;
+  minLevel: OperatingLevel;
+  essential: boolean;
+  durationMs: number;
+}
+
+export interface OptimizationTask extends TaskDefinition {
+  priority: number;
+  heavy: boolean;
+  status: TaskStatus;
+  progress: number;
+  runs: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  lastError: string | null;
+}
+
+export interface TaskSettings {
+  priority?: number;
+  essential?: boolean;
+}

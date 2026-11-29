@@ -6,14 +6,16 @@ import { BatteryEnergySource, ENERGY_SOURCE } from './energy-source.js';
 import { SERVICE_RUNNER, SimulatedServiceRunner } from './service-runner.js';
 import { SitesStatusController } from './sites-status.controller.js';
 import { SitesStatusService } from './sites-status.service.js';
+import { TasksModule } from '../tasks/tasks.module.js';
 import { SITE_DEFINITIONS, SITES } from './sites.data.js';
 
 /**
  * Sites and services module. Exports SitesStatusService and EnergyLevelService
- * so other modules (arbitration, cache...) can use them.
+ * so other modules (arbitration, cache...) can use them. Imports TasksModule
+ * so the energy level is also applied to the optimization tasks.
  */
 @Module({
-  imports: [HttpModule],
+  imports: [HttpModule, TasksModule],
   controllers: [SitesStatusController],
   providers: [
     SitesStatusService,

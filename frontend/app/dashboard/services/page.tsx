@@ -4,31 +4,41 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { SiteTab } from './_components/SiteTab';
 import { SitesTab } from './_components/SitesTab';
+import { TasksTab } from './_components/TasksTab';
 import { describeLevel, describeQuarantine } from './_components/ui';
 import {
   fetchLevel,
   fetchSites,
+  fetchTasks,
   quarantineService,
   quarantineSite,
   releaseSite,
   runServiceAction,
   runSiteAction,
+  runTaskAction,
   updateServiceSettings,
   updateSite,
+  updateTask,
 } from './_lib/api';
-import type { Action } from './_lib/api';
-import { MOCK_SITES } from './_lib/mock';
-import type { EnergyStatus, Service, Site } from './_lib/types';
+import type { Action, TaskAction } from './_lib/api';
+import { MOCK_SITES, MOCK_TASKS } from './_lib/mock';
+import type {
+  EnergyStatus,
+  OptimizationTask,
+  Service,
+  Site,
+} from './_lib/types';
 
 const REFRESH_MS = 15_000;
 
 export default function ServicesPage() {
   const [sites, setSites] = useState<Site[] | null>(null);
   const [level, setLevel] = useState<EnergyStatus | null>(null);
+  const [tasks, setTasks] = useState<OptimizationTask[] | null>(null);
   const [offline, setOffline] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [openSiteId, setOpenSiteId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'sites' | 'site'>('sites');
+  const [tab, setTab] = useState<'sites' | 'site' | 'tasks'>('sites');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,17 +46,23 @@ export default function ServicesPage() {
     let cancelled = false;
 
     const load = () => {
-      Promise.all([fetchSites(), fetchLevel().catch(() => null)])
-        .then(([data, energy]) => {
+      Promise.all([
+        fetchSites(),
+        fetchLevel().catch(() => null),
+        fetchTasks().catch(() => null),
+      ])
+        .then(([data, energy, queue]) => {
           if (cancelled) return;
           setSites(data);
           setLevel(energy);
+          setTasks(queue);
           setOffline(false);
         })
         .catch(() => {
           if (cancelled) return;
           setSites(MOCK_SITES);
           setLevel(null);
+          setTasks(MOCK_TASKS);
           setOffline(true);
         });
     };
@@ -151,6 +167,28 @@ export default function ServicesPage() {
       },
     );
 
+  const moveTask = (taskId: string, priority: number) => {
+    const moved = tasks?.find((t) => t.id === taskId);
+    if (moved && tasks) {
+      const others = tasks.filter((t) => t.id !== taskId);
+      others.splice(priority - 1, 0, moved);
+      setTasks(others.map((t, index) => ({ ...t, priority: index + 1 })));
+    }
+    run(() => updateTask(taskId, { priority }));
+  };
+
+  const setEssential = (taskId: string, essential: boolean) => {
+    setTasks(
+      (current) =>
+        current &&
+        current.map((t) => (t.id === taskId ? { ...t, essential } : t)),
+    );
+    run(() => updateTask(taskId, { essential }));
+  };
+
+  const taskAction = (taskId: string, action: TaskAction) =>
+    run(() => runTaskAction(taskId, action));
+
   const setAlwaysOn = (siteId: string, alwaysOn: boolean) =>
     run(
       () => updateSite(siteId, { alwaysOn }),
@@ -241,6 +279,9 @@ export default function ServicesPage() {
           <TabButton active={tab === 'sites'} onClick={() => setTab('sites')}>
             Tous les sites
           </TabButton>
+          <TabButton active={tab === 'tasks'} onClick={() => setTab('tasks')}>
+            Tâches d’optimisation
+          </TabButton>
           {currentSite && (
             <span className="flex items-center gap-1">
               <TabButton active={tab === 'site'} onClick={() => setTab('site')}>
@@ -260,7 +301,22 @@ export default function ServicesPage() {
 
         {!sites && <p className="mt-8 text-neutral-500">Chargement…</p>}
 
-        {sites && (tab === 'sites' || !currentSite) && (
+        {tab === 'tasks' &&
+          (tasks ? (
+            <TasksTab
+              tasks={tasks}
+              disabled={disabled}
+              onMove={moveTask}
+              onEssential={setEssential}
+              onAction={taskAction}
+            />
+          ) : (
+            <p className="mt-8 text-neutral-500">
+              Les tâches d’optimisation ne sont pas disponibles.
+            </p>
+          ))}
+
+        {sites && (tab === 'sites' || (tab === 'site' && !currentSite)) && (
           <SitesTab
             sites={sites}
             disabled={disabled}
