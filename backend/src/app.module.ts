@@ -7,6 +7,13 @@ import { AppService } from './app.service.js';
 import { BatteryModule } from './battery/battery.module.js';
 import { BatteryAuthModule } from './battery-auth/battery-auth.module.js';
 import { SitesStatusModule } from './sites-status/sites-status.module.js';
+import { EngineService } from './engine/engine.service.js';
+import { StopService } from './stop/stop.service.js';
+import { APP_GUARD } from '@nestjs/core';
+import { SurvivalGuard } from './engine/survival.guard.js';
+import { DeferredJobs } from './engine/deferred-jobs.js';
+import { FeaturesController } from './engine/features.controller.js';
+import { RegenerationService } from './engine/regeneration.service.js';
 
 @Module({
   imports: [
@@ -20,7 +27,14 @@ import { SitesStatusModule } from './sites-status/sites-status.module.js';
     BatteryAuthModule,
     SitesStatusModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [AppController, FeaturesController],
+  providers: [
+    AppService,
+    EngineService,
+    DeferredJobs,
+    RegenerationService,
+    StopService,
+    { provide: APP_GUARD, useClass: SurvivalGuard },
+  ],
 })
 export class AppModule {}

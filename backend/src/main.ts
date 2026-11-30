@@ -20,6 +20,7 @@ async function bootstrap() {
   );
   app.setGlobalPrefix('innovant');
   app.enableCors();
+  app.enableShutdownHooks();
 
   await app.register(cookie);
 
