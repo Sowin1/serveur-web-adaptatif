@@ -49,17 +49,6 @@ export function cutService(services: Service[], level: Level): string[] {
   return logs;
 }
 
-// Restart services from the most important to the least important
-export function restartService(services: Service[], level: Level): string[] {
-  const logs: string[] = [];
-  for (const s of sortByPriorities(services)) {
-    if (!s.online && isOnline(level, s.priority)) {
-      s.online = true;
-      logs.push(`${s.name} restarted (priority ${s.priority})`);
-    }
-  }
-  return logs;
-}
 
 // Restart only ONE service: the most important one that is offline
 // and allowed at this level. Returns the log, or null if nothing to restart.
@@ -71,10 +60,4 @@ export function restartOne(services: Service[], level: Level): string | null {
     }
   }
   return null;
-}
-
-// Work order for regenerating or pre-generating (levels 3 and 4):
-// online services only, most important first
-export function productionOrder(services: Service[]): Service[] {
-  return sortByPriorities(services.filter((s) => s.online));
 }

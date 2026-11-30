@@ -12,8 +12,9 @@ import { StopService } from './stop/stop.service.js';
 import { APP_GUARD } from '@nestjs/core';
 import { SurvivalGuard } from './engine/survival.guard.js';
 import { DeferredJobs } from './engine/deferred-jobs.js';
-import { FeaturesController } from './engine/features.controller.js';
 import { RegenerationService } from './engine/regeneration.service.js';
+import { EnergyController } from './engine/energy.controller.js';
+
 
 @Module({
   imports: [
@@ -27,7 +28,7 @@ import { RegenerationService } from './engine/regeneration.service.js';
     BatteryAuthModule,
     SitesStatusModule,
   ],
-  controllers: [AppController, FeaturesController],
+  controllers: [AppController, EnergyController],
   providers: [
     AppService,
     EngineService,
