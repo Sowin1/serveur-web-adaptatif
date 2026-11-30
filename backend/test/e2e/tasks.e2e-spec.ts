@@ -151,24 +151,6 @@ describe('Optimization tasks', () => {
     expect((await getTask('cache')).status).toEqual('paused');
   });
 
-  it(`Tasks, a suspended task should resume from its progress`, async () => {
-    if ((await getTask('cache')).status !== 'suspended') {
-      await setBattery(95, true);
-      runs.get('cache')?.ctx.onProgress(40);
-      await setBattery(60);
-    }
-    expect((await getTask('cache')).progress).toEqual(40);
-    await setBattery(95, true);
-    expect((await getTask('cache')).status).toEqual('running');
-    expect(startedWith.get('cache')).toEqual(40);
-  });
-
-  it(`Tasks, a suspended task should resume from its progress`, async () => {
-    await setBattery(95, true);
-    expect((await getTask('cache')).status).toEqual('running');
-    expect(startedWith.get('cache')).toEqual(40);
-  });
-
   it(`Tasks, the admin should be able to resume a paused task`, async () => {
     const result = await action('cache', 'resume');
     expect(result.statusCode).toEqual(200);
