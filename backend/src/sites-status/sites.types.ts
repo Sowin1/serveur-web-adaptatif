@@ -41,21 +41,19 @@ export interface Feature {
 }
 
 /**
- * Priority of a site: 'high' (prioritaire), 'normal', 'low' (basse)
- * or 'minimal' (très basse).
+ * Priority of a site, from the most to the least important:
+ * 1 high (prioritaire), 2 normal, 3 low (basse), 4 minimal (très basse).
  */
-export type SitePriority = 'high' | 'normal' | 'low' | 'minimal';
+export type SitePriority = 1 | 2 | 3 | 4;
 
-/** Site priorities, from the most to the least important. */
-export const SITE_PRIORITIES: SitePriority[] = [
-  'high',
-  'normal',
-  'low',
-  'minimal',
-];
+/** Site priorities, from the most (1) to the least (4) important. */
+export const SITE_PRIORITIES: SitePriority[] = [1, 2, 3, 4];
+
+/** Priority given to a site that does not set one in sites.data.ts. */
+export const DEFAULT_SITE_PRIORITY: SitePriority = 2;
 
 /**
- * A site as returned by the API. Sites are sorted by priority (high first),
+ * A site as returned by the API. Sites are sorted by priority (1 first),
  * alwaysOn keeps its services running even on low battery.
  */
 export interface Site {

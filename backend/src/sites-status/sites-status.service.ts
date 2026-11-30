@@ -5,11 +5,15 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnApplicationBootstrap,
+  Optional,
 } from '@nestjs/common';
 import { SERVICE_RUNNER } from './service-runner.js';
+import { SITES_STATE_SINK } from './sites-state-sink.js';
+import type { SitesStateSink } from './sites-state-sink.js';
 import type { ServiceRef, ServiceRunner } from './service-runner.js';
 import { SITE_DEFINITIONS } from './sites.data.js';
-import { SITE_PRIORITIES } from './sites.types.js';
+import { DEFAULT_SITE_PRIORITY, SITE_PRIORITIES } from './sites.types.js';
 import type {
   Feature,
   OperatingLevel,
@@ -51,7 +55,7 @@ interface SiteState {
  * action on them: start, stop, priority, energy level and quarantine.
  */
 @Injectable()
-export class SitesStatusService {
+export class SitesStatusService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SitesStatusService.name);
   private readonly sites: SiteState[];
   private level: OperatingLevel | null = null;
@@ -59,10 +63,13 @@ export class SitesStatusService {
   constructor(
     @Inject(SERVICE_RUNNER) private readonly runner: ServiceRunner,
     @Inject(SITE_DEFINITIONS) definitions: SiteDefinition[],
+    @Optional()
+    @Inject(SITES_STATE_SINK)
+    private readonly sink: SitesStateSink | null = null,
   ) {
     this.sites = structuredClone(definitions).map((site) => ({
       ...site,
-      priority: site.priority ?? 'normal',
+      priority: site.priority ?? DEFAULT_SITE_PRIORITY,
       alwaysOn: false,
       services: site.services.map((service) => ({
         ...service,
@@ -75,14 +82,15 @@ export class SitesStatusService {
     }));
   }
 
-  /** Returns every site, sorted by priority (high, normal, low, minimal). */
+  /** Applies the initial state (the nginx configuration, when enabled) at startup. */
+  async onApplicationBootstrap(): Promise<void> {
+    await this.sync();
+  }
+
+  /** Returns every site, sorted by priority (1 first, 4 last). */
   getSites(): Site[] {
     return [...this.sites]
-      .sort(
-        (a, b) =>
-          SITE_PRIORITIES.indexOf(a.priority) -
-          SITE_PRIORITIES.indexOf(b.priority),
-      )
+      .sort((a, b) => a.priority - b.priority)
       .map((site) => this.toSite(site));
   }
 
@@ -104,6 +112,7 @@ export class SitesStatusService {
     }
     this.level = level;
     for (const site of this.sites) await this.applyLevelToSite(site, level);
+    await this.sync();
     return this.getSites();
   }
 
@@ -114,7 +123,7 @@ export class SitesStatusService {
 
   /**
    * Changes the priority and/or the alwaysOn setting of a site.
-   * @param body { priority?: 'high' | 'normal' | 'low' | 'minimal', alwaysOn?: boolean }
+   * @param body { priority?: 1 | 2 | 3 | 4, alwaysOn?: boolean }
    */
   async updateSite(siteId: string, body: unknown): Promise<Site[]> {
     const site = this.findSite(siteId);
@@ -126,6 +135,7 @@ export class SitesStatusService {
       }
     }
     if (settings.priority !== undefined) site.priority = settings.priority;
+    await this.sync();
     return this.getSites();
   }
 
@@ -137,6 +147,7 @@ export class SitesStatusService {
       service.manual = true;
       if (service.status !== 'active') await this.launch(site, service);
     }
+    await this.sync();
     return this.toSite(site);
   }
 
@@ -147,6 +158,7 @@ export class SitesStatusService {
       service.manual = true;
       await this.halt(site, service);
     }
+    await this.sync();
     return this.toSite(site);
   }
 
@@ -156,6 +168,7 @@ export class SitesStatusService {
     for (const service of site.services) {
       await this.relaunch(site, service);
     }
+    await this.sync();
     return this.toSite(site);
   }
 
@@ -185,6 +198,7 @@ export class SitesStatusService {
         }
       }
     }
+    await this.sync();
     return this.getSites();
   }
 
@@ -197,8 +211,9 @@ export class SitesStatusService {
       );
     }
     service.manual = true;
-    if (service.status === 'active') return this.toService(service);
-    return this.launch(site, service);
+    if (service.status !== 'active') await this.launch(site, service);
+    await this.sync();
+    return this.toService(service);
   }
 
   /**
@@ -217,13 +232,17 @@ export class SitesStatusService {
       );
     }
     if (source === 'admin') service.manual = true;
-    return this.halt(site, service);
+    await this.halt(site, service);
+    await this.sync();
+    return this.toService(service);
   }
 
   /** Restarts a service and takes it out of quarantine. */
   async restartService(siteId: string, serviceId: string): Promise<Service> {
     const { site, service } = this.find(siteId, serviceId);
-    return this.relaunch(site, service);
+    await this.relaunch(site, service);
+    await this.sync();
+    return this.toService(service);
   }
 
   /** Lists every service currently in quarantine, with the reason. */
@@ -258,6 +277,7 @@ export class SitesStatusService {
       );
     }
     await this.putInQuarantine(site, service, 'manual', reason);
+    await this.sync();
     return this.toService(service);
   }
 
@@ -277,6 +297,7 @@ export class SitesStatusService {
     for (const service of targets) {
       await this.putInQuarantine(site, service, 'manual', reason);
     }
+    await this.sync();
     return this.toSite(site);
   }
 
@@ -290,6 +311,7 @@ export class SitesStatusService {
       );
     }
     for (const service of targets) this.releaseService(site.id, service.id);
+    void this.sync();
     return this.toSite(site);
   }
 
@@ -308,6 +330,7 @@ export class SitesStatusService {
     this.logger.log(
       `Service ${service.id} of site ${site.id} released from quarantine`,
     );
+    void this.sync();
     return this.toService(service);
   }
 
@@ -327,6 +350,18 @@ export class SitesStatusService {
       service.neverAutoStop = parsed.neverAutoStop;
     }
     return this.toService(service);
+  }
+
+  /** Pushes the current state to the sink (the nginx configuration) when there is one. */
+  private async sync(): Promise<void> {
+    if (!this.sink) return;
+    try {
+      await this.sink.publish(this.getSites());
+    } catch (error) {
+      this.logger.error(
+        `Cannot apply the state of the sites: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   /** Starts a service through the runner and records a failure if it fails. */

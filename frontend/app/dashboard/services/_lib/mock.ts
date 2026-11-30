@@ -4,7 +4,7 @@ export const MOCK_SITES: Site[] = [
   {
     id: 'portail',
     name: "Portail d'accueil",
-    priority: 'normal',
+    priority: 2,
     alwaysOn: false,
     active: true,
     services: [
@@ -72,7 +72,7 @@ export const MOCK_SITES: Site[] = [
   {
     id: 'blog',
     name: 'Blog communautaire',
-    priority: 'normal',
+    priority: 2,
     alwaysOn: false,
     active: true,
     services: [
@@ -115,7 +115,7 @@ export const MOCK_SITES: Site[] = [
   {
     id: 'carto',
     name: 'Cartographie',
-    priority: 'normal',
+    priority: 2,
     alwaysOn: false,
     active: false,
     services: [

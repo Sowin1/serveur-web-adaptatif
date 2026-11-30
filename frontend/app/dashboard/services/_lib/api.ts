@@ -8,14 +8,13 @@ import type {
   SiteSettings,
 } from './types';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '/innovant';
 
 export type Action = 'start' | 'stop' | 'restart';
 
 export type ServiceAction = Action | 'release';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  if (!API_URL) throw new Error('NEXT_PUBLIC_API_URL n’est pas défini');
   const res = await fetch(`${API_URL}${path}`, { cache: 'no-store', ...init });
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {

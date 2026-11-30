@@ -45,17 +45,17 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
 });
 
 export const PRIORITY_LABELS: Record<SitePriority, string> = {
-  high: 'Prioritaire',
-  normal: 'Normale',
-  low: 'Basse',
-  minimal: 'Très basse',
+  1: 'Prioritaire',
+  2: 'Normale',
+  3: 'Basse',
+  4: 'Très basse',
 };
 
 export const PRIORITY_GROUPS: Record<SitePriority, string> = {
-  high: 'Sites prioritaires',
-  normal: 'Priorité normale',
-  low: 'Priorité basse',
-  minimal: 'Priorité très basse',
+  1: 'Sites prioritaires',
+  2: 'Priorité normale',
+  3: 'Priorité basse',
+  4: 'Priorité très basse',
 };
 
 export function siteState(site: Site): 'running' | 'partial' | 'stopped' {

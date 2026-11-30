@@ -22,7 +22,6 @@ import {
 } from './_lib/api';
 import type { Action, TaskAction } from './_lib/api';
 import { MOCK_SITES, MOCK_TASKS } from './_lib/mock';
-import { SITE_PRIORITIES } from './_lib/types';
 import type {
   EnergyStatus,
   OptimizationTask,
@@ -163,11 +162,7 @@ export default function ServicesPage() {
       (current) =>
         current
           .map((s) => (s.id === siteId ? { ...s, priority } : s))
-          .sort(
-            (x, y) =>
-              SITE_PRIORITIES.indexOf(x.priority) -
-              SITE_PRIORITIES.indexOf(y.priority),
-          ),
+          .sort((x, y) => x.priority - y.priority),
     );
 
   const moveTask = (taskId: string, priority: number) => {

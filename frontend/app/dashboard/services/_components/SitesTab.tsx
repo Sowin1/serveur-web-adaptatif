@@ -84,7 +84,7 @@ export function SitesTab({
                             onChange={(e) =>
                               onPriority(
                                 site.id,
-                                e.target.value as SitePriority,
+                                Number(e.target.value) as SitePriority,
                               )
                             }
                             className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm text-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
