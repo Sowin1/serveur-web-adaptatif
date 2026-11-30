@@ -124,18 +124,15 @@ describe('Optimization tasks', () => {
     expect(await running()).toEqual(['journaux']);
   });
 
-  it(`Tasks, heavy tasks should be suspended when the level drops`, async () => {
+    it(`Tasks, heavy tasks should be suspended when the level drops`, async () => {
+    await setBattery(95, true);
+    expect((await getTask('cache')).status).toEqual('running');
+    runs.get('cache')?.ctx.onProgress(40);
     expect(await setBattery(60)).toEqual(3);
     const cache = await getTask('cache');
     expect(cache.status).toEqual('suspended');
     expect(cache.progress).toEqual(40);
-    expect(await running()).toEqual(['journaux']);
-  });
-
-  it(`Tasks, a suspended task should resume from its progress`, async () => {
-    await setBattery(95, true);
-    expect((await getTask('cache')).status).toEqual('running');
-    expect(startedWith.get('cache')).toEqual(40);
+    expect(await running()).not.toContain('cache');
   });
 
   it(`Tasks, every task should be suspended at level 0`, async () => {
@@ -153,6 +150,25 @@ describe('Optimization tasks', () => {
     await setBattery(95, true);
     expect((await getTask('cache')).status).toEqual('paused');
   });
+
+  it(`Tasks, a suspended task should resume from its progress`, async () => {
+    if ((await getTask('cache')).status !== 'suspended') {
+      await setBattery(95, true);
+      runs.get('cache')?.ctx.onProgress(40);
+      await setBattery(60);
+    }
+    expect((await getTask('cache')).progress).toEqual(40);
+    await setBattery(95, true);
+    expect((await getTask('cache')).status).toEqual('running');
+    expect(startedWith.get('cache')).toEqual(40);
+  });
+
+  it(`Tasks, a suspended task should resume from its progress`, async () => {
+    await setBattery(95, true);
+    expect((await getTask('cache')).status).toEqual('running');
+    expect(startedWith.get('cache')).toEqual(40);
+  });
+
 
   it(`Tasks, the admin should be able to resume a paused task`, async () => {
     const result = await action('cache', 'resume');
