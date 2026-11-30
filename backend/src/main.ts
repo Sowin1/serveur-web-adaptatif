@@ -168,7 +168,6 @@ async function bootstrap() {
   });
   app.enableShutdownHooks();
 
-
   await app.register(cookie);
 
   setupAuthSwagger(app);

@@ -49,7 +49,6 @@ export function cutService(services: Service[], level: Level): string[] {
   return logs;
 }
 
-
 // Restart only ONE service: the most important one that is offline
 // and allowed at this level. Returns the log, or null if nothing to restart.
 export function restartOne(services: Service[], level: Level): string | null {

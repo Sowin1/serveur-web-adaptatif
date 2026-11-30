@@ -15,7 +15,6 @@ import { DeferredJobs } from './engine/deferred-jobs.js';
 import { RegenerationService } from './engine/regeneration.service.js';
 import { EnergyController } from './engine/energy.controller.js';
 
-
 @Module({
   imports: [
     ConfigModule.forRoot({
