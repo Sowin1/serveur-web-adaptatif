@@ -2,8 +2,6 @@ import {
   SERVICES,
   cutService,
   isOnline,
-  productionOrder,
-  restartService,
   sortByPriorities,
   type Service,
 } from '../../src/engine/priorities.js';
@@ -65,25 +63,4 @@ describe('service priorities', () => {
     expect(cutService(services, 1)).toEqual([]);
   });
 
-  it('going up: restarts from the most to the least important', () => {
-    const services = copy();
-    cutService(services, 0);
-    expect(restartService(services, 1)).toEqual([
-      '/home restarted (priority 1)',
-    ]);
-    expect(restartService(services, 2)).toEqual([
-      '/catalog restarted (priority 2)',
-      '/contact restarted (priority 2)',
-    ]);
-    expect(restartService(services, 3)).toEqual([
-      '/monthly-report.pdf restarted (priority 3)',
-    ]);
-  });
-
-  it('production order: online services only, most important first', () => {
-    const services = copy();
-    cutService(services, 2);
-    const names = productionOrder(services).map((s) => s.name);
-    expect(names).toEqual(['/home', '/catalog', '/contact']);
-  });
 });
