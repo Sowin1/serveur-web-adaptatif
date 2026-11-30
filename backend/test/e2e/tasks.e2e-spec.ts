@@ -7,10 +7,7 @@ import { AppModule } from '../../src/app.module.js';
 import { ENERGY_SOURCE } from '../../src/sites-status/energy-source.js';
 import type { EnergyReading } from '../../src/sites-status/energy-source.js';
 import { TASK_EXECUTOR } from '../../src/tasks/task-executor.js';
-import type {
-  TaskContext,
-  TaskRef,
-} from '../../src/tasks/task-executor.js';
+import type { TaskContext, TaskRef } from '../../src/tasks/task-executor.js';
 import { expect } from 'vitest';
 
 interface RunningTask {
