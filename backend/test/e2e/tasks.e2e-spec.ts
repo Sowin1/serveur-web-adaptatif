@@ -124,7 +124,7 @@ describe('Optimization tasks', () => {
     expect(await running()).toEqual(['journaux']);
   });
 
-    it(`Tasks, heavy tasks should be suspended when the level drops`, async () => {
+  it(`Tasks, heavy tasks should be suspended when the level drops`, async () => {
     await setBattery(95, true);
     expect((await getTask('cache')).status).toEqual('running');
     runs.get('cache')?.ctx.onProgress(40);
@@ -168,7 +168,6 @@ describe('Optimization tasks', () => {
     expect((await getTask('cache')).status).toEqual('running');
     expect(startedWith.get('cache')).toEqual(40);
   });
-
 
   it(`Tasks, the admin should be able to resume a paused task`, async () => {
     const result = await action('cache', 'resume');
