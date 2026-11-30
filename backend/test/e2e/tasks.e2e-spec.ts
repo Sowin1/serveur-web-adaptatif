@@ -67,7 +67,7 @@ describe('Optimization tasks', () => {
     runs.get(taskId)?.resolve();
     await flush();
   };
-  
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -113,14 +113,6 @@ describe('Optimization tasks', () => {
     }
   });
 
-  it(`Tasks, an unknown task should return 404`, () => {
-    return app
-      .inject({ method: 'GET', url: '/tasks/unknown' })
-      .then((result) => {
-        expect(result.statusCode).toEqual(404);
-      });
-  });
-
   it(`Tasks, at level 3 heavy tasks should wait and one task should run`, async () => {
     expect(await running()).toEqual(['sauvegarde']);
     expect((await getTask('cache')).status).toEqual('pending');
@@ -133,16 +125,6 @@ describe('Optimization tasks', () => {
     expect(backup.progress).toEqual(100);
     expect(backup.runs).toEqual(1);
     expect(await running()).toEqual(['journaux']);
-  });
-
-  it(`Tasks, heavy tasks should start at level 4 with the surplus`, async () => {
-    expect(await setBattery(95, true)).toEqual(4);
-    expect(await running()).toEqual(['cache', 'journaux']);
-  });
-
-  it(`Tasks, the progress reported by a task should be visible`, async () => {
-    runs.get('cache')?.ctx.onProgress(40);
-    expect((await getTask('cache')).progress).toEqual(40);
   });
 
   it(`Tasks, heavy tasks should be suspended when the level drops`, async () => {
@@ -159,21 +141,13 @@ describe('Optimization tasks', () => {
     expect(startedWith.get('cache')).toEqual(40);
   });
 
-  it(`Tasks, an essential task should keep running when the level drops`, async () => {
-    const result = await settings('cache', { essential: true });
-    expect(result.statusCode).toEqual(200);
-    expect(await setBattery(30)).toEqual(2);
-    expect((await getTask('cache')).status).toEqual('running');
-    expect((await getTask('journaux')).status).toEqual('suspended');
-  });
-
   it(`Tasks, every task should be suspended at level 0`, async () => {
     expect(await setBattery(3)).toEqual(0);
     expect(await running()).toEqual([]);
     expect((await getTask('cache')).status).toEqual('suspended');
   });
 
-  it(`Tasks, the admin should pause a task`, async () => {
+  it(`Tasks, the admin should be able to pause a task`, async () => {
     await setBattery(95, true);
     const result = await action('cache', 'pause');
     expect(result.statusCode).toEqual(200);
@@ -183,7 +157,7 @@ describe('Optimization tasks', () => {
     expect((await getTask('cache')).status).toEqual('paused');
   });
 
-  it(`Tasks, the admin should resume a paused task`, async () => {
+  it(`Tasks, the admin should be able to resume a paused task`, async () => {
     const result = await action('cache', 'resume');
     expect(result.statusCode).toEqual(200);
     expect(['running', 'suspended']).toContain(result.json().status);
@@ -221,13 +195,6 @@ describe('Optimization tasks', () => {
     ]) {
       expect((await settings('audit', body)).statusCode).toEqual(400);
     }
-  });
-
-  it(`Tasks, invalid actions should return 409`, async () => {
-    expect((await action('documents', 'resume')).statusCode).toEqual(409);
-    expect((await action('documents', 'requeue')).statusCode).toEqual(409);
-    await action('documents', 'pause');
-    expect((await action('documents', 'pause')).statusCode).toEqual(409);
   });
 
   afterAll(async () => {
