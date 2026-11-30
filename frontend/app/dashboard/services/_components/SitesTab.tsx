@@ -35,8 +35,8 @@ export function SitesTab({
   return (
     <>
       <p className="mt-8 text-sm text-neutral-500">
-        Chaque site a une priorité : prioritaire, normale ou basse. Les sites
-        prioritaires sont listés en premier.
+        Chaque site a une priorité : prioritaire, normale, basse ou très basse.
+        Les sites prioritaires sont listés en premier.
       </p>
       {SITE_PRIORITIES.map((level) => {
         const group = sites.filter((site) => site.priority === level);

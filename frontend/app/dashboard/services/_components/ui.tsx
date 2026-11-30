@@ -48,12 +48,14 @@ export const PRIORITY_LABELS: Record<SitePriority, string> = {
   high: 'Prioritaire',
   normal: 'Normale',
   low: 'Basse',
+  minimal: 'Très basse',
 };
 
 export const PRIORITY_GROUPS: Record<SitePriority, string> = {
   high: 'Sites prioritaires',
   normal: 'Priorité normale',
   low: 'Priorité basse',
+  minimal: 'Priorité très basse',
 };
 
 export function siteState(site: Site): 'running' | 'partial' | 'stopped' {

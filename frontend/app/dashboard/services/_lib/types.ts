@@ -33,9 +33,14 @@ export interface Feature {
   minLevel: OperatingLevel;
 }
 
-export type SitePriority = 'high' | 'normal' | 'low';
+export type SitePriority = 'high' | 'normal' | 'low' | 'minimal';
 
-export const SITE_PRIORITIES: SitePriority[] = ['high', 'normal', 'low'];
+export const SITE_PRIORITIES: SitePriority[] = [
+  'high',
+  'normal',
+  'low',
+  'minimal',
+];
 
 export interface Site {
   id: string;

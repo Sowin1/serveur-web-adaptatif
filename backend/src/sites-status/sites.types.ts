@@ -40,11 +40,19 @@ export interface Feature {
   minLevel: OperatingLevel;
 }
 
-/** Priority of a site: 'high' (prioritaire), 'normal' or 'low' (basse). */
-export type SitePriority = 'high' | 'normal' | 'low';
+/**
+ * Priority of a site: 'high' (prioritaire), 'normal', 'low' (basse)
+ * or 'minimal' (très basse).
+ */
+export type SitePriority = 'high' | 'normal' | 'low' | 'minimal';
 
 /** Site priorities, from the most to the least important. */
-export const SITE_PRIORITIES: SitePriority[] = ['high', 'normal', 'low'];
+export const SITE_PRIORITIES: SitePriority[] = [
+  'high',
+  'normal',
+  'low',
+  'minimal',
+];
 
 /**
  * A site as returned by the API. Sites are sorted by priority (high first),

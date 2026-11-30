@@ -75,7 +75,7 @@ export class SitesStatusService {
     }));
   }
 
-  /** Returns every site, sorted by priority (high, normal, low). */
+  /** Returns every site, sorted by priority (high, normal, low, minimal). */
   getSites(): Site[] {
     return [...this.sites]
       .sort(
@@ -114,7 +114,7 @@ export class SitesStatusService {
 
   /**
    * Changes the priority and/or the alwaysOn setting of a site.
-   * @param body { priority?: 'high' | 'normal' | 'low', alwaysOn?: boolean }
+   * @param body { priority?: 'high' | 'normal' | 'low' | 'minimal', alwaysOn?: boolean }
    */
   async updateSite(siteId: string, body: unknown): Promise<Site[]> {
     const site = this.findSite(siteId);
