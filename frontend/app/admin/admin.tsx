@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { login, getBattery } from "@/lib/battery-api";
-import { getEnergyLevel } from "@/lib/site-api";
+import { getEnergyLevel, getSitesStatus, getQuarantine } from "@/lib/site-api";
 import { getCpuUsage, getRamUsage, getProcesses, getNginxNetwork } from "@/lib/monitoring-server-api";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,17 +40,18 @@ export default function Admin() {
             "ee9dfd86-efc2-4362-8948-6ab381366d54",
             token
           ),
-          getEnergyLevel(token),
+          getEnergyLevel(),
           getCpuUsage(token),
           getRamUsage(token),
           getProcesses(token),
           getNginxNetwork(token),
+          getSitesStatus(),
+          getQuarantine(),
         ]);
 
         // Battery
         if (results[0].status === "fulfilled") {
           const data = results[0].value;
-
           setPercentage(data.chargeState.batteryLevel as number);
           setStatut(data.chargeState.status as string);
         }
