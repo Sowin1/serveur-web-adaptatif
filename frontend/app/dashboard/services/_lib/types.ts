@@ -33,10 +33,14 @@ export interface Feature {
   minLevel: OperatingLevel;
 }
 
+export type SitePriority = 'high' | 'normal' | 'low';
+
+export const SITE_PRIORITIES: SitePriority[] = ['high', 'normal', 'low'];
+
 export interface Site {
   id: string;
   name: string;
-  priority: number;
+  priority: SitePriority;
   alwaysOn: boolean;
   active: boolean;
   services: Service[];
@@ -61,7 +65,7 @@ export interface EnergyStatus {
 }
 
 export interface SiteSettings {
-  priority?: number;
+  priority?: SitePriority;
   alwaysOn?: boolean;
 }
 

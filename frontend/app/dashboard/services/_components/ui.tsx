@@ -7,6 +7,7 @@ import type {
   QuarantineInfo,
   ServiceStatus,
   Site,
+  SitePriority,
 } from '../_lib/types';
 
 export type SiteAction = 'start' | 'stop' | 'restart';
@@ -42,6 +43,18 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
   hour: '2-digit',
   minute: '2-digit',
 });
+
+export const PRIORITY_LABELS: Record<SitePriority, string> = {
+  high: 'Prioritaire',
+  normal: 'Normale',
+  low: 'Basse',
+};
+
+export const PRIORITY_GROUPS: Record<SitePriority, string> = {
+  high: 'Sites prioritaires',
+  normal: 'Priorité normale',
+  low: 'Priorité basse',
+};
 
 export function siteState(site: Site): 'running' | 'partial' | 'stopped' {
   const running = site.services.filter((s) => s.active).length;

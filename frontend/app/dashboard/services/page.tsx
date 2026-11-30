@@ -22,11 +22,13 @@ import {
 } from './_lib/api';
 import type { Action, TaskAction } from './_lib/api';
 import { MOCK_SITES, MOCK_TASKS } from './_lib/mock';
+import { SITE_PRIORITIES } from './_lib/types';
 import type {
   EnergyStatus,
   OptimizationTask,
   Service,
   Site,
+  SitePriority,
 } from './_lib/types';
 
 const REFRESH_MS = 15_000;
@@ -155,16 +157,17 @@ export default function ServicesPage() {
         .map((service) => ({ site, service })),
     ) ?? [];
 
-  const moveSite = (siteId: string, priority: number) =>
+  const setSitePriority = (siteId: string, priority: SitePriority) =>
     run(
       () => updateSite(siteId, { priority }),
-      (current) => {
-        const moved = current.find((s) => s.id === siteId);
-        if (!moved) return current;
-        const others = current.filter((s) => s.id !== siteId);
-        others.splice(priority - 1, 0, moved);
-        return others.map((s, index) => ({ ...s, priority: index + 1 }));
-      },
+      (current) =>
+        current
+          .map((s) => (s.id === siteId ? { ...s, priority } : s))
+          .sort(
+            (x, y) =>
+              SITE_PRIORITIES.indexOf(x.priority) -
+              SITE_PRIORITIES.indexOf(y.priority),
+          ),
     );
 
   const moveTask = (taskId: string, priority: number) => {
@@ -321,7 +324,7 @@ export default function ServicesPage() {
             sites={sites}
             disabled={disabled}
             onOpen={openSite}
-            onMove={moveSite}
+            onPriority={setSitePriority}
             onAlwaysOn={setAlwaysOn}
             onAction={(siteId, action) =>
               run(() => runSiteAction(siteId, action))
@@ -332,7 +335,6 @@ export default function ServicesPage() {
         {sites && tab === 'site' && currentSite && (
           <SiteTab
             site={currentSite}
-            total={sites.length}
             disabled={disabled}
             onBack={() => setTab('sites')}
             onAlwaysOn={(alwaysOn) => setAlwaysOn(currentSite.id, alwaysOn)}

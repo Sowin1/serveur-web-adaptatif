@@ -40,14 +40,20 @@ export interface Feature {
   minLevel: OperatingLevel;
 }
 
+/** Priority of a site: 'high' (prioritaire), 'normal' or 'low' (basse). */
+export type SitePriority = 'high' | 'normal' | 'low';
+
+/** Site priorities, from the most to the least important. */
+export const SITE_PRIORITIES: SitePriority[] = ['high', 'normal', 'low'];
+
 /**
- * A site as returned by the API. priority 1 is the most important site,
+ * A site as returned by the API. Sites are sorted by priority (high first),
  * alwaysOn keeps its services running even on low battery.
  */
 export interface Site {
   id: string;
   name: string;
-  priority: number;
+  priority: SitePriority;
   alwaysOn: boolean;
   active: boolean;
   services: Service[];
@@ -87,12 +93,13 @@ export interface ServiceDefinition {
 export interface SiteDefinition {
   id: string;
   name: string;
+  priority?: SitePriority;
   services: ServiceDefinition[];
   features: Feature[];
 }
 
 export interface SiteSettings {
-  priority?: number;
+  priority?: SitePriority;
   alwaysOn?: boolean;
 }
 
