@@ -10,6 +10,7 @@ import { ENERGY_SOURCE } from './energy-source.js';
 import type { EnergySource } from './energy-source.js';
 import { LEVEL_LABELS, computeLevel } from './energy-level.js';
 import { SitesStatusService } from './sites-status.service.js';
+import { TaskQueueService } from '../tasks/task-queue.service.js';
 import type { EnergyStatus } from './sites.types.js';
 
 /** Delay between two battery readings when ENERGY_CHECK_INTERVAL_MS is not set. */
@@ -39,6 +40,7 @@ export class EnergyLevelService
   constructor(
     @Inject(ENERGY_SOURCE) private readonly source: EnergySource,
     private readonly sitesStatusService: SitesStatusService,
+    private readonly taskQueueService: TaskQueueService,
     configService: ConfigService,
   ) {
     const interval = Number(configService.get('ENERGY_CHECK_INTERVAL_MS'));
@@ -66,7 +68,7 @@ export class EnergyLevelService
   }
 
   /**
-   * Reads the battery now and applies the new level to the services.
+   * Reads the battery now and applies the new level to the services and tasks.
    * If the battery cannot be read, keeps the last level and stores the error.
    */
   async refresh(): Promise<EnergyStatus> {
@@ -74,6 +76,7 @@ export class EnergyLevelService
       const reading = await this.source.read();
       const level = computeLevel(reading.percentage, reading.charging);
       await this.sitesStatusService.applyLevel(level);
+      this.taskQueueService.applyLevel(level);
       this.status = {
         level,
         label: LEVEL_LABELS[level],

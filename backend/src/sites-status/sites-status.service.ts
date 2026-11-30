@@ -9,6 +9,7 @@ import {
 import { SERVICE_RUNNER } from './service-runner.js';
 import type { ServiceRef, ServiceRunner } from './service-runner.js';
 import { SITE_DEFINITIONS } from './sites.data.js';
+import { SITE_PRIORITIES } from './sites.types.js';
 import type {
   Feature,
   OperatingLevel,
@@ -20,6 +21,7 @@ import type {
   ServiceSettings,
   Site,
   SiteDefinition,
+  SitePriority,
   SiteSettings,
   StopSource,
 } from './sites.types.js';
@@ -38,7 +40,7 @@ interface ServiceState extends ServiceDefinition {
 interface SiteState {
   id: string;
   name: string;
-  priority: number;
+  priority: SitePriority;
   alwaysOn: boolean;
   services: ServiceState[];
   features: Feature[];
@@ -58,9 +60,9 @@ export class SitesStatusService {
     @Inject(SERVICE_RUNNER) private readonly runner: ServiceRunner,
     @Inject(SITE_DEFINITIONS) definitions: SiteDefinition[],
   ) {
-    this.sites = structuredClone(definitions).map((site, index) => ({
+    this.sites = structuredClone(definitions).map((site) => ({
       ...site,
-      priority: index + 1,
+      priority: site.priority ?? 'normal',
       alwaysOn: false,
       services: site.services.map((service) => ({
         ...service,
@@ -73,9 +75,15 @@ export class SitesStatusService {
     }));
   }
 
-  /** Returns every site, sorted by priority. */
+  /** Returns every site, sorted by priority (high, normal, low, minimal). */
   getSites(): Site[] {
-    return this.sites.map((site) => this.toSite(site));
+    return [...this.sites]
+      .sort(
+        (a, b) =>
+          SITE_PRIORITIES.indexOf(a.priority) -
+          SITE_PRIORITIES.indexOf(b.priority),
+      )
+      .map((site) => this.toSite(site));
   }
 
   /** Returns the last operating level applied, or null if none yet. */
@@ -106,7 +114,7 @@ export class SitesStatusService {
 
   /**
    * Changes the priority and/or the alwaysOn setting of a site.
-   * @param body { priority?: number, alwaysOn?: boolean }
+   * @param body { priority?: 'high' | 'normal' | 'low' | 'minimal', alwaysOn?: boolean }
    */
   async updateSite(siteId: string, body: unknown): Promise<Site[]> {
     const site = this.findSite(siteId);
@@ -117,12 +125,7 @@ export class SitesStatusService {
         await this.applyLevelToSite(site, this.level);
       }
     }
-    if (settings.priority !== undefined) {
-      const others = this.sites.filter((s) => s.id !== siteId);
-      others.splice(settings.priority - 1, 0, site);
-      others.forEach((s, index) => (s.priority = index + 1));
-      this.sites.splice(0, this.sites.length, ...others);
-    }
+    if (settings.priority !== undefined) site.priority = settings.priority;
     return this.getSites();
   }
 
@@ -401,19 +404,16 @@ export class SitesStatusService {
     }
     if (
       priority !== undefined &&
-      (typeof priority !== 'number' ||
-        !Number.isInteger(priority) ||
-        priority < 1 ||
-        priority > this.sites.length)
+      !SITE_PRIORITIES.includes(priority as SitePriority)
     ) {
       throw new BadRequestException(
-        `priority must be an integer between 1 and ${this.sites.length}`,
+        `priority must be one of ${SITE_PRIORITIES.join(', ')}`,
       );
     }
     if (alwaysOn !== undefined && typeof alwaysOn !== 'boolean') {
       throw new BadRequestException('alwaysOn must be a boolean');
     }
-    return { priority, alwaysOn };
+    return { priority: priority as SitePriority | undefined, alwaysOn };
   }
 
   /**
