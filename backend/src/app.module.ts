@@ -19,7 +19,7 @@ import { RegenerationService } from './engine/regeneration.service.js';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '../.env',
+      envFilePath: ['../.env', '.env'],
     }),
     AuthModule,
     HttpModule,

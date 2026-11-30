@@ -2,6 +2,15 @@ export type ServiceStatus = 'active' | 'stopped' | 'error' | 'quarantine';
 
 export type StopSource = 'admin' | 'auto';
 
+export type QuarantineCause = 'start' | 'stop' | 'health' | 'manual';
+
+export interface QuarantineInfo {
+  cause: QuarantineCause;
+  detail: string | null;
+  failures: number;
+  since: string;
+}
+
 export type OperatingLevel = 0 | 1 | 2 | 3 | 4;
 
 export interface Service {
@@ -14,6 +23,7 @@ export interface Service {
   neverAutoStop: boolean;
   failures: number;
   minLevel: OperatingLevel;
+  quarantine: QuarantineInfo | null;
 }
 
 export interface Feature {
@@ -23,12 +33,30 @@ export interface Feature {
   minLevel: OperatingLevel;
 }
 
+export type SitePriority = 'high' | 'normal' | 'low' | 'minimal';
+
+export const SITE_PRIORITIES: SitePriority[] = [
+  'high',
+  'normal',
+  'low',
+  'minimal',
+];
+
 export interface Site {
   id: string;
   name: string;
+  priority: SitePriority;
+  alwaysOn: boolean;
   active: boolean;
   services: Service[];
   features: Feature[];
+}
+
+export interface QuarantinedService extends QuarantineInfo {
+  siteId: string;
+  siteName: string;
+  serviceId: string;
+  serviceName: string;
 }
 
 export interface EnergyStatus {
@@ -39,4 +67,42 @@ export interface EnergyStatus {
   batteryId: string | null;
   updatedAt: string | null;
   error: string | null;
+}
+
+export interface SiteSettings {
+  priority?: SitePriority;
+  alwaysOn?: boolean;
+}
+
+export interface ServiceSettings {
+  priority?: boolean;
+  neverAutoStop?: boolean;
+}
+
+export type TaskStatus =
+  'pending' | 'running' | 'suspended' | 'paused' | 'done' | 'failed';
+
+export interface TaskDefinition {
+  id: string;
+  name: string;
+  description: string;
+  minLevel: OperatingLevel;
+  essential: boolean;
+  durationMs: number;
+}
+
+export interface OptimizationTask extends TaskDefinition {
+  priority: number;
+  heavy: boolean;
+  status: TaskStatus;
+  progress: number;
+  runs: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  lastError: string | null;
+}
+
+export interface TaskSettings {
+  priority?: number;
+  essential?: boolean;
 }
