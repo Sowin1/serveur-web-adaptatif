@@ -81,7 +81,7 @@ export default function Admin() {
           setProcesses(data.map((processes) => processes.name));
         }
 
-        // Réseau Nginx
+        // Nginx network
         if (results[5].status === "fulfilled") {
           setNetwork(results[5].value);
         }

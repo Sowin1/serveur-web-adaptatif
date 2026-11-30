@@ -14,7 +14,7 @@ import { MonitoringServerModule } from './monitoring-server/monitoring-server.mo
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '../.env',
+      envFilePath: ['../.env', '.env'],
     }),
     AuthModule,
     HttpModule,
