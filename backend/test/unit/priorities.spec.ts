@@ -62,5 +62,4 @@ describe('service priorities', () => {
     cutService(services, 1);
     expect(cutService(services, 1)).toEqual([]);
   });
-
 });
