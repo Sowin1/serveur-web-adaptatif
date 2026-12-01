@@ -24,8 +24,6 @@ export default function Admin() {
   const [processes, setProcesses] = useState<string[]>([]);
   const [network, setNetwork] = useState<unknown>(null);
 
-  const [loading, setLoading] = useState(true);
-
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
 
@@ -75,7 +73,7 @@ export default function Admin() {
           setTotalRam(data.find((item) => item.label === "Server ram total")?.value);
         }
 
-        // Processus
+        // Processes
         if (results[4].status === "fulfilled") {
           const data = results[4].value;
           setProcesses(data.map((processes) => processes.name));
@@ -88,9 +86,7 @@ export default function Admin() {
 
       } catch (error) {
         console.error("Erreur de récupération des données :", error);
-      } finally {
-        setLoading(false);
-      }
+      } 
     }
 
     updateData();
@@ -266,7 +262,7 @@ export default function Admin() {
 
             <CardContent>
               <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs">
-                {loading ? "Chargement..." : JSON.stringify(network, null, 2) ?? "Aucune donnée"}
+                --
               </pre>
             </CardContent>
           </Card>
