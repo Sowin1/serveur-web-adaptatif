@@ -22,8 +22,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="fr" className="bg-[#8C8C8C]">
-      <Navbar />
       <body className="min-h-screen flex flex-col bg-background">
+        <Navbar />
         {children}
       </body>
     </html>
