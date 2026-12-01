@@ -6,7 +6,10 @@ import {
   Logger,
   NotFoundException,
   OnApplicationShutdown,
+  Optional,
 } from '@nestjs/common';
+import { STATE_BACKUP } from './state-backup.service.js';
+import type { StateBackupService } from './state-backup.service.js';
 import { TASK_EXECUTOR } from './task-executor.js';
 import type { TaskExecutor } from './task-executor.js';
 import { TASK_DEFINITIONS } from './tasks.data.js';
@@ -15,6 +18,7 @@ import type {
   OptimizationTask,
   TaskDefinition,
   TaskSettings,
+  TaskStatus,
 } from './tasks.types.js';
 
 /** Number of tasks that may run at the same time, by operating level. */
@@ -26,31 +30,55 @@ export const MAX_RUNNING: Record<OperatingLevel, number> = {
   4: 2,
 };
 
+/** What the backup keeps of a task. */
+interface SavedTask {
+  id: string;
+  essential: boolean;
+  status: TaskStatus;
+  progress: number;
+  runs: number;
+  finishedAt: string | null;
+  lastError: string | null;
+  lastResult: string | null;
+}
+
 /**
  * Queue of the optimization tasks (cache, compression, static pages...).
  * Heavy tasks run when there is surplus energy (level 4), the most important first.
  * When the level drops, the tasks that are not essential are suspended and resume later.
+ * The admin can force a task to start now, whatever the level (except level 0).
+ * Repeated tasks (intervalMs) go back to the queue after their interval.
  */
 @Injectable()
 export class TaskQueueService implements OnApplicationShutdown {
   private readonly logger = new Logger(TaskQueueService.name);
   private readonly tasks: OptimizationTask[];
   private readonly controllers = new Map<string, AbortController>();
+  private readonly timers = new Map<string, NodeJS.Timeout>();
   private level: OperatingLevel | null = null;
 
   constructor(
     @Inject(TASK_EXECUTOR) private readonly executor: TaskExecutor,
     @Inject(TASK_DEFINITIONS) definitions: TaskDefinition[],
+    @Optional()
+    @Inject(STATE_BACKUP)
+    backup: StateBackupService | null = null,
   ) {
     this.tasks = definitions.map((definition, index) =>
       this.createTask(definition, index + 1),
     );
+    backup?.register('tasks', {
+      snapshot: () => this.snapshot(),
+      restore: (data) => this.restore(data),
+    });
   }
 
-  /** Stops the running tasks when the application closes. */
+  /** Stops the running tasks and the planned runs when the application closes. */
   onApplicationShutdown(): void {
     for (const controller of this.controllers.values()) controller.abort();
     this.controllers.clear();
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
   }
 
   /** Returns every task, sorted by priority. */
@@ -102,6 +130,32 @@ export class TaskQueueService implements OnApplicationShutdown {
     return this.getTasks();
   }
 
+  /**
+   * Starts a task now, whatever the energy level and the number of running tasks.
+   * It keeps running until it ends, unless the level drops to 0 or the admin pauses it.
+   * A finished task starts again from 0, a suspended or paused one resumes.
+   * Throws 409 if it already runs or if the battery is almost empty (level 0).
+   */
+  force(taskId: string): OptimizationTask {
+    const task = this.find(taskId);
+    if (task.status === 'running') {
+      throw new ConflictException(`Task ${taskId} is already running`);
+    }
+    if (this.level === 0) {
+      throw new ConflictException(
+        'The battery is almost empty: no task can be forced at level 0',
+      );
+    }
+    this.clearTimer(task);
+    if (task.status === 'done' || task.status === 'failed') {
+      task.progress = 0;
+      task.finishedAt = null;
+    }
+    task.forced = true;
+    this.start(task);
+    return { ...task };
+  }
+
   /** Pauses a task (stops it if it runs). It will not restart until resumed. */
   pause(taskId: string): OptimizationTask {
     const task = this.find(taskId);
@@ -109,6 +163,7 @@ export class TaskQueueService implements OnApplicationShutdown {
       throw new ConflictException(`Task ${taskId} cannot be paused`);
     }
     this.abort(task);
+    task.forced = false;
     task.status = 'paused';
     this.schedule();
     return { ...task };
@@ -131,6 +186,7 @@ export class TaskQueueService implements OnApplicationShutdown {
     if (task.status !== 'done' && task.status !== 'failed') {
       throw new ConflictException(`Task ${taskId} is not finished`);
     }
+    this.clearTimer(task);
     task.status = 'pending';
     task.progress = 0;
     task.lastError = null;
@@ -149,6 +205,7 @@ export class TaskQueueService implements OnApplicationShutdown {
     for (const task of this.tasks) {
       if (task.status === 'running' && !this.canKeepRunning(task, level)) {
         this.abort(task);
+        task.forced = false;
         task.status = 'suspended';
         this.logger.log(`Task ${task.id} suspended (energy level ${level})`);
       }
@@ -166,13 +223,13 @@ export class TaskQueueService implements OnApplicationShutdown {
     }
   }
 
-  /** A running task continues if its level is reached, or if it is essential. */
+  /** A running task continues if its level is reached, or if it is essential or forced. */
   private canKeepRunning(
     task: OptimizationTask,
     level: OperatingLevel,
   ): boolean {
     if (level === 0) return false;
-    return task.essential || level >= task.minLevel;
+    return task.forced || task.essential || level >= task.minLevel;
   }
 
   /** Starts (or resumes) a task through the executor. */
@@ -195,19 +252,24 @@ export class TaskQueueService implements OnApplicationShutdown {
           },
         },
       )
-      .then(() => {
+      .then((result) => {
         if (controller.signal.aborted) return;
         task.status = 'done';
         task.progress = 100;
         task.runs += 1;
+        task.forced = false;
+        task.lastResult = typeof result === 'string' ? result : null;
         task.finishedAt = new Date().toISOString();
+        this.planNextRun(task);
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         task.status = 'failed';
+        task.forced = false;
         task.lastError = error instanceof Error ? error.message : String(error);
         task.finishedAt = new Date().toISOString();
         this.logger.warn(`Task ${task.id} failed: ${task.lastError}`);
+        this.planNextRun(task);
       })
       .finally(() => {
         if (this.controllers.get(task.id) === controller) {
@@ -215,6 +277,96 @@ export class TaskQueueService implements OnApplicationShutdown {
           this.schedule();
         }
       });
+  }
+
+  /**
+   * For a repeated task, puts it back in the queue intervalMs after its end
+   * (counted from `from`, used when the state is restored at startup).
+   */
+  private planNextRun(task: OptimizationTask, from = Date.now()): void {
+    this.clearTimer(task);
+    if (!task.intervalMs) return;
+    const at = from + task.intervalMs;
+    task.nextRunAt = new Date(at).toISOString();
+    const timer = setTimeout(
+      () => {
+        this.timers.delete(task.id);
+        task.nextRunAt = null;
+        if (task.status !== 'done' && task.status !== 'failed') return;
+        task.status = 'pending';
+        task.progress = 0;
+        this.schedule();
+      },
+      Math.max(0, at - Date.now()),
+    );
+    timer.unref();
+    this.timers.set(task.id, timer);
+  }
+
+  /** Cancels the planned run of a task. */
+  private clearTimer(task: OptimizationTask): void {
+    const timer = this.timers.get(task.id);
+    if (timer) clearTimeout(timer);
+    this.timers.delete(task.id);
+    task.nextRunAt = null;
+  }
+
+  /** State kept by the backup task, in priority order. */
+  private snapshot(): SavedTask[] {
+    return this.tasks.map((task) => ({
+      id: task.id,
+      essential: task.essential,
+      status: task.status,
+      progress: task.progress,
+      runs: task.runs,
+      finishedAt: task.finishedAt,
+      lastError: task.lastError,
+      lastResult: task.lastResult,
+    }));
+  }
+
+  /**
+   * Gives back the saved state at startup: order, essential flags, progress and results.
+   * A task that was running resumes later; unknown or invalid entries are ignored.
+   */
+  private restore(data: unknown): void {
+    if (!Array.isArray(data)) return;
+    const saved = data.filter(
+      (entry): entry is SavedTask =>
+        typeof entry === 'object' &&
+        entry !== null &&
+        this.tasks.some((task) => task.id === (entry as SavedTask).id),
+    );
+    const order = saved.map((entry) => entry.id);
+    this.tasks.sort((a, b) => {
+      const x = order.indexOf(a.id);
+      const y = order.indexOf(b.id);
+      return (x === -1 ? order.length : x) - (y === -1 ? order.length : y);
+    });
+    this.tasks.forEach((task, index) => (task.priority = index + 1));
+
+    for (const entry of saved) {
+      const task = this.find(entry.id);
+      if (typeof entry.essential === 'boolean')
+        task.essential = entry.essential;
+      if (Number.isInteger(entry.runs)) task.runs = entry.runs;
+      if (typeof entry.progress === 'number') {
+        task.progress = Math.min(100, Math.max(0, Math.round(entry.progress)));
+      }
+      if (typeof entry.lastResult === 'string')
+        task.lastResult = entry.lastResult;
+      if (typeof entry.lastError === 'string') task.lastError = entry.lastError;
+      if (typeof entry.finishedAt === 'string')
+        task.finishedAt = entry.finishedAt;
+      if (entry.status === 'paused') task.status = 'paused';
+      else if (entry.status === 'done' || entry.status === 'failed') {
+        task.status = entry.status;
+        const end = Date.parse(task.finishedAt ?? '');
+        if (task.intervalMs) {
+          this.planNextRun(task, Number.isNaN(end) ? Date.now() : end);
+        }
+      } else task.status = task.progress > 0 ? 'suspended' : 'pending';
+    }
   }
 
   /** Stops the executor of a running task, keeping its progress. */
@@ -231,6 +383,7 @@ export class TaskQueueService implements OnApplicationShutdown {
     return {
       ...definition,
       priority,
+      intervalMs: definition.intervalMs ?? null,
       heavy: definition.minLevel >= 4,
       status: 'pending',
       progress: 0,
@@ -238,6 +391,10 @@ export class TaskQueueService implements OnApplicationShutdown {
       startedAt: null,
       finishedAt: null,
       lastError: null,
+      lastResult: null,
+      forced: false,
+      simulated: this.executor.isSimulated?.(definition.id) ?? false,
+      nextRunAt: null,
     };
   }
 

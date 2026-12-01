@@ -3,9 +3,12 @@ import {
   Checkbox,
   describeQuarantine,
   describeSite,
+  ExternalLink,
   PRIORITY_LABELS,
   QuarantineForm,
+  serviceUrl,
   SiteActions,
+  siteUrl,
   STATUS_TEXT,
   TextButton,
 } from './ui';
@@ -56,6 +59,14 @@ export function SiteTab({
           <p className="mt-1 text-sm text-neutral-500">
             {describeSite(site)} · Priorité{' '}
             {PRIORITY_LABELS[site.priority].toLowerCase()}
+          </p>
+          <p className="mt-2">
+            <ExternalLink
+              href={siteUrl(site.id)}
+              label={`Ouvrir le site ${site.name} dans un nouvel onglet`}
+            >
+              Voir le site ↗
+            </ExternalLink>
           </p>
         </div>
         <SiteActions site={site} disabled={disabled} onAction={onSiteAction} />
@@ -122,10 +133,16 @@ export function SiteTab({
                         </span>
                       )}
                       {service.route && (
-                        <span className="font-mono text-xs text-neutral-400">
-                          {' '}
-                          · {service.route}
-                        </span>
+                        <>
+                          <span className="text-neutral-400"> · </span>
+                          <ExternalLink
+                            href={serviceUrl(site.id, service.route)}
+                            label={`Ouvrir ${service.name} dans un nouvel onglet`}
+                            className="font-mono text-xs text-neutral-400"
+                          >
+                            {service.route} ↗
+                          </ExternalLink>
+                        </>
                       )}
                     </p>
                   </div>

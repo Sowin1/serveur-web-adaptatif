@@ -23,7 +23,8 @@ const FILE_FEATURES = ['images-hd', 'images', 'videos'];
  * block of the installation. A stopped service answers 503 with a page that
  * explains why, a disabled feature is rewritten or blocked. Site pages are sent
  * with Cache-Control: no-cache, so a browser never shows a stopped service from
- * its cache (it revalidates with a cheap 304 instead).
+ * its cache (it revalidates with a cheap 304 instead). When the compression
+ * task wrote a .gz copy of a file, nginx sends it as is (gzip_static).
  */
 export function renderNginxConfig(sites: Site[], root: string): string {
   const shared = `${root}/_shared`;
@@ -33,6 +34,8 @@ export function renderNginxConfig(sites: Site[], root: string): string {
     '',
     'location ^~ /adaptive-shared/ {',
     `    alias ${shared}/;`,
+    '    gzip_static on;',
+    '    gzip_vary on;',
     '}',
     'location = /adaptive-unavailable.html {',
     '    internal;',
@@ -77,6 +80,8 @@ export function renderNginxConfig(sites: Site[], root: string): string {
       `    root ${root};`,
       '    index index.html;',
       "    add_header Cache-Control 'no-cache' always;",
+      '    gzip_static on;',
+      '    gzip_vary on;',
       '    try_files $uri $uri/ =404;',
       '}',
     );

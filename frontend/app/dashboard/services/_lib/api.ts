@@ -14,9 +14,39 @@ export type Action = 'start' | 'stop' | 'restart';
 
 export type ServiceAction = Action | 'release';
 
+const TOKEN_KEY = 'innovant-project-token';
+
+export class UnauthorizedError extends Error {}
+
+function readToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storeToken(token: string | null) {
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch {}
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { cache: 'no-store', ...init });
+  const token = readToken();
+  const headers = new Headers(init?.headers);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const res = await fetch(`${API_URL}${path}`, {
+    cache: 'no-store',
+    ...init,
+    headers,
+  });
   const data: unknown = await res.json().catch(() => null);
+  if (res.status === 401) {
+    storeToken(null);
+    throw new UnauthorizedError('Connexion expirée, reconnectez-vous.');
+  }
   if (!res.ok) {
     const message =
       data && typeof data === 'object' && 'message' in data
@@ -34,6 +64,27 @@ function send<T>(method: string, path: string, body?: unknown): Promise<T> {
       body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+}
+
+export async function login(password: string): Promise<void> {
+  try {
+    const data = await send<{ access_token?: string }>(
+      'POST',
+      '/prj-auth/login',
+      { password },
+    );
+    if (!data.access_token) throw new Error('Réponse au mauvais format');
+    storeToken(data.access_token);
+  } catch (e) {
+    if (e instanceof UnauthorizedError) {
+      throw new Error('Mot de passe incorrect.');
+    }
+    throw e;
+  }
+}
+
+export function logout() {
+  storeToken(null);
 }
 
 export async function fetchSites(): Promise<Site[]> {
@@ -100,7 +151,7 @@ export function releaseSite(siteId: string): Promise<Site> {
   return send<Site>('POST', `/sites/${siteId}/release`);
 }
 
-export type TaskAction = 'pause' | 'resume' | 'requeue';
+export type TaskAction = 'pause' | 'resume' | 'requeue' | 'force';
 
 export async function fetchTasks(): Promise<OptimizationTask[]> {
   const data = await request<unknown>('/tasks');

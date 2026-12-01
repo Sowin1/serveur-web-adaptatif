@@ -86,6 +86,7 @@ export interface TaskDefinition {
   minLevel: OperatingLevel;
   essential: boolean;
   durationMs: number;
+  intervalMs: number | null;
 }
 
 export interface OptimizationTask extends TaskDefinition {
@@ -97,6 +98,10 @@ export interface OptimizationTask extends TaskDefinition {
   startedAt: string | null;
   finishedAt: string | null;
   lastError: string | null;
+  lastResult: string | null;
+  forced: boolean;
+  simulated: boolean;
+  nextRunAt: string | null;
 }
 
 export interface TaskSettings {

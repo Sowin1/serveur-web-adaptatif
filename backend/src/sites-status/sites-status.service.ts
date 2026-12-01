@@ -13,6 +13,8 @@ import { SITES_STATE_SINK } from './sites-state-sink.js';
 import type { SitesStateSink } from './sites-state-sink.js';
 import type { ServiceRef, ServiceRunner } from './service-runner.js';
 import { SITE_DEFINITIONS } from './sites.data.js';
+import { STATE_BACKUP } from '../tasks/state-backup.service.js';
+import type { StateBackupService } from '../tasks/state-backup.service.js';
 import { DEFAULT_SITE_PRIORITY, SITE_PRIORITIES } from './sites.types.js';
 import type {
   Feature,
@@ -41,6 +43,20 @@ interface ServiceState extends ServiceDefinition {
   quarantine: QuarantineInfo | null;
 }
 
+/** What the backup keeps of a site: the admin settings and the quarantines. */
+interface SavedSite {
+  id: string;
+  priority: SitePriority;
+  alwaysOn: boolean;
+  services: {
+    id: string;
+    priority: boolean;
+    neverAutoStop: boolean;
+    failures: number;
+    quarantine: QuarantineInfo | null;
+  }[];
+}
+
 interface SiteState {
   id: string;
   name: string;
@@ -66,6 +82,9 @@ export class SitesStatusService implements OnApplicationBootstrap {
     @Optional()
     @Inject(SITES_STATE_SINK)
     private readonly sink: SitesStateSink | null = null,
+    @Optional()
+    @Inject(STATE_BACKUP)
+    backup: StateBackupService | null = null,
   ) {
     this.sites = structuredClone(definitions).map((site) => ({
       ...site,
@@ -80,6 +99,10 @@ export class SitesStatusService implements OnApplicationBootstrap {
         quarantine: null,
       })),
     }));
+    backup?.register('sites', {
+      snapshot: () => this.snapshot(),
+      restore: (data) => this.restore(data),
+    });
   }
 
   /** Applies the initial state (the nginx configuration, when enabled) at startup. */
@@ -424,6 +447,63 @@ export class SitesStatusService implements OnApplicationBootstrap {
         await this.launch(site, service);
       } else if (!allowed && !service.neverAutoStop) {
         await this.halt(site, service);
+      }
+    }
+  }
+
+  /** State kept by the backup task. */
+  private snapshot(): SavedSite[] {
+    return this.sites.map((site) => ({
+      id: site.id,
+      priority: site.priority,
+      alwaysOn: site.alwaysOn,
+      services: site.services.map((service) => ({
+        id: service.id,
+        priority: service.priority,
+        neverAutoStop: service.neverAutoStop,
+        failures: service.failures,
+        quarantine: service.quarantine,
+      })),
+    }));
+  }
+
+  /**
+   * Gives back the saved settings and quarantines at startup.
+   * Running or stopped services are not restored: the energy level decides.
+   * Unknown sites or services and invalid values are ignored.
+   */
+  private restore(data: unknown): void {
+    if (!Array.isArray(data)) return;
+    for (const saved of data as Partial<SavedSite>[]) {
+      const site = this.sites.find((s) => s.id === saved?.id);
+      if (!site) continue;
+      if (SITE_PRIORITIES.includes(saved.priority as SitePriority)) {
+        site.priority = saved.priority as SitePriority;
+      }
+      if (typeof saved.alwaysOn === 'boolean') site.alwaysOn = saved.alwaysOn;
+      for (const entry of Array.isArray(saved.services) ? saved.services : []) {
+        const service = site.services.find((s) => s.id === entry?.id);
+        if (!service) continue;
+        if (typeof entry.priority === 'boolean')
+          service.priority = entry.priority;
+        if (typeof entry.neverAutoStop === 'boolean') {
+          service.neverAutoStop = entry.neverAutoStop;
+        }
+        const quarantine = entry.quarantine;
+        if (
+          quarantine &&
+          typeof quarantine.cause === 'string' &&
+          typeof quarantine.since === 'string'
+        ) {
+          service.quarantine = {
+            cause: quarantine.cause,
+            detail: quarantine.detail ?? null,
+            failures: Number(quarantine.failures) || 0,
+            since: quarantine.since,
+          };
+          service.failures = Number(entry.failures) || 0;
+          service.status = 'quarantine';
+        }
       }
     }
   }
