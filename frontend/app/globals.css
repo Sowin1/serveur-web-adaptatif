@@ -2,11 +2,19 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+<<<<<<< HEAD
 @custom-variant dark (&:is(.dark *));
+=======
+:root {
+  --background: #ffffff;
+  --foreground: #292929;
+}
+>>>>>>> dev
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+<<<<<<< HEAD
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
@@ -128,3 +136,13 @@
     @apply font-sans;
   }
 }
+=======
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+>>>>>>> dev
