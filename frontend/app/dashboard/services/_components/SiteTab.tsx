@@ -3,6 +3,7 @@ import {
   Checkbox,
   describeQuarantine,
   describeSite,
+  PRIORITY_LABELS,
   QuarantineForm,
   SiteActions,
   STATUS_TEXT,
@@ -12,7 +13,6 @@ import type { SiteAction } from './ui';
 
 export function SiteTab({
   site,
-  total,
   disabled,
   onBack,
   onAlwaysOn,
@@ -25,7 +25,6 @@ export function SiteTab({
   onReleaseSite,
 }: {
   site: Site;
-  total: number;
   disabled: boolean;
   onBack: () => void;
   onAlwaysOn: (alwaysOn: boolean) => void;
@@ -55,7 +54,8 @@ export function SiteTab({
         <div>
           <h2 className="text-2xl font-medium text-neutral-900">{site.name}</h2>
           <p className="mt-1 text-sm text-neutral-500">
-            {describeSite(site)} · Priorité {site.priority} sur {total}
+            {describeSite(site)} · Priorité{' '}
+            {PRIORITY_LABELS[site.priority].toLowerCase()}
           </p>
         </div>
         <SiteActions site={site} disabled={disabled} onAction={onSiteAction} />
