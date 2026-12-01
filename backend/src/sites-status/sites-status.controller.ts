@@ -28,6 +28,15 @@ export class SitesStatusController {
     return this.energyLevelService.getStatus();
   }
 
+  /** Returns the state/details of a specific service. */
+  @Get(':siteId/services/:serviceId')
+  getService(
+    @Param('siteId') siteId: string,
+    @Param('serviceId') serviceId: string,
+  ): Service {
+    return this.sitesStatusService.getService(siteId, serviceId);
+  }
+
   /** Reads the battery now and applies the level. */
   @Post('level/refresh')
   @HttpCode(200)

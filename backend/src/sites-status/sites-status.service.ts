@@ -78,6 +78,12 @@ export class SitesStatusService {
     return this.sites.map((site) => this.toSite(site));
   }
 
+  /** Returns one service. Throws 404 if the site or the service does not exist. */
+  getService(siteId: string, serviceId: string): Service {
+    const { service } = this.find(siteId, serviceId);
+    return this.toService(service);
+  }
+
   /** Returns the last operating level applied, or null if none yet. */
   getLevel(): OperatingLevel | null {
     return this.level;
