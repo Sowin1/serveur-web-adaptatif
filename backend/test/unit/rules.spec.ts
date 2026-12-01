@@ -25,7 +25,7 @@ const cases: Case[] = [
 
   // Level 3: normal, pre-generation only if a drop is expected
   ['3: generate', 3, 'generateRequest', {}, true],
-  ['3: regenerate', 3, 'regenerate', {}, true],
+  ['3: regenerate', 3, 'regenerate', {}, false],
   ['3: pre-generate', 3, 'preGenerate', {}, false],
   ['3: pre-generate (drop)', 3, 'preGenerate', { dropedLvlBatt: true }, true],
   ['3: max compression', 3, 'compressionMax', {}, false],

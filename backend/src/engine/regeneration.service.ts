@@ -8,13 +8,31 @@ import { EngineService } from './engine.service.js';
 import { sortByPriorities } from './priorities.js';
 import { isAllowed } from './rules.js';
 
+/**
+ * "regenerate" refreshes a page, "preGenerate" prepares it in advance. 
+ */
 export type JobKind = 'regenerate' | 'preGenerate';
+
+/**
+ * One page waiting to be processed.
+ */
 export type Job = { page: string; kind: JobKind };
 
-const RUN_EVERY_MS = 10000; // one page every 10 seconds at most
-const REFRESH_EVERY_MS = 5 * 60000; // look for pages to refresh every 5 minutes
+/**
+ * One page every 10 seconds at most.
+ */
+const RUN_EVERY_MS = 10000; 
 
-// Level 3: pages are refreshed in the background, one at a time.
+/**
+ * Look for pages to refresh every 5 minutes
+ */
+const REFRESH_EVERY_MS = 5 * 60000;
+
+/**
+ * Refreshes pages in the background, one at a time, when the rules allow it.
+ * Regeneration runs at level 4; pre-generation runs at level 4,
+ * or at level 3 when a battery drop is expected.
+ */
 @Injectable()
 export class RegenerationService
   implements OnApplicationBootstrap, OnApplicationShutdown
@@ -25,36 +43,64 @@ export class RegenerationService
   private runTimer: ReturnType<typeof setInterval> | undefined;
   private refreshTimer: ReturnType<typeof setInterval> | undefined;
 
-  // Does the real work for one page. Replace it with the real call later.
+  /**
+   * Does the real work for one page.
+   * Only logs for now: replace it with the real call later.
+   * 
+   * @param job The page and the kind of work to do
+   */
   worker: (job: Job) => void | Promise<void> = (job) => {
     this.logger.log(`${job.kind}: ${job.page}`);
   };
 
+  /**
+   * @param engine Gives the current level, the services and the battery drop
+   */
   constructor(private readonly engine: EngineService) {}
 
+  /**
+   * Starts the two timers (run and refresh)
+   */
   onApplicationBootstrap() {
     this.runTimer = setInterval(() => void this.runNext(), RUN_EVERY_MS);
     this.refreshTimer = setInterval(() => this.refresh(), REFRESH_EVERY_MS);
   }
 
+  /**
+   * Stops the two timers
+   */
   onApplicationShutdown() {
     clearInterval(this.runTimer);
     clearInterval(this.refreshTimer);
   }
 
+  /**
+   * Number of jobs waiting
+   */
   get size(): number {
     return this.queue.length;
   }
 
-  // Ask the rules table if this kind of work is allowed right now
+  /**
+   * Ask the rules table if this kind of work is allowed right now
+   * 
+   * @param kind The kind of work to check
+   * @returns True if the work is allowed
+   */
   private canRun(kind: JobKind): boolean {
-    const level = this.engine.getLevel() ?? 3; // unknown level = normal
+    const level = this.engine.getLevel() ?? 3;
     return isAllowed(level, kind, {
       dropedLvlBatt: this.engine.isDropExpected(),
     });
   }
 
-  // Put a page in the waiting line. Returns false if it is refused.
+  /**
+   * Put a page in the waiting line. Returns false if it is refused
+   * 
+   * @param page The page name 
+   * @param kind The kind of work (default : regenerate)
+   * @returns True if the job was added, false if it was refused 
+   */
   add(page: string, kind: JobKind = 'regenerate'): boolean {
     if (!this.canRun(kind)) return false;
     if (this.queue.some((j) => j.page === page && j.kind === kind)) {
@@ -64,9 +110,12 @@ export class RegenerationService
     return true;
   }
 
-  // Fill the line: every online page, most important first.
-  // Level 4: pre-generate everything (documents included).
-  // Level 3: pre-generate the key pages only when the battery is going down.
+  /**
+   * Fills the line with every online page, most important first.
+   * Level 4: also pre-generates everything (documents included).
+   * Otherwise, when the battery is going down: pre-generates the priority 1 pages only.
+   * The rules table still has the last word, so refused jobs are simply not added.
+   */
   refresh() {
     const pages = sortByPriorities(
       this.engine.getServices().filter((s) => s.online),
@@ -82,17 +131,23 @@ export class RegenerationService
     }
   }
 
-  // Do the first job of the line, only one at a time
+  /**
+   * Does the first job of the line, only one at a time.
+   * Checks the rules again first, because the level may have dropped since the job was added:
+   * a preGenerate job is then removed (its reason is gone),
+   * a regenerate job stays and waits for the energy to come back.
+   * 
+   * @returns "<kind> <page>" if a job was done, null otherwise
+   */
   async runNext(): Promise<string | null> {
     if (this.busy) return null;
 
     const job = this.queue[0];
     if (!job) return null;
-
-    // Safety check: the level may have dropped since the job was added
+    
     if (!this.canRun(job.kind)) {
-      if (job.kind === 'preGenerate') this.queue.shift(); // reason is gone
-      return null; // regeneration waits for the energy to come back
+      if (job.kind === 'preGenerate') this.queue.shift();
+      return null;
     }
 
     this.busy = true;

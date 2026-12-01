@@ -1,6 +1,13 @@
-// Samples are battery percentages, oldest first.
-// A drop is expected when the battery is not charging
-// and the last value is lower than the first one.
+/**
+ * Tells if the battery is going down.
+ * A drop is expected when the battery is not charging and the last value
+ * is lower than the first one. With fewer than 2 values, there is not enough
+ * data to decide, so the answer is false.
+ *
+ * @param samples Battery percentages, oldest first
+ * @param charging True if the battery is charging
+ * @returns True if a drop is expected
+ */
 export function isBatteryDropping(
   samples: number[],
   charging: boolean,
