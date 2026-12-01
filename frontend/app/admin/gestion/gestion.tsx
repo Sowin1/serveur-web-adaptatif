@@ -13,27 +13,34 @@ import { Server, RefreshCw, ShieldAlert, CheckCircle, XCircle, Clock, Star } fro
 export default function Gestion() {
   const [quarantine, setQuarantine] = useState<String[]>([]);
   const [sites, setSites] = useState<any[]>([]);
-  const [sitesDictionary, setSitesDictionary] = useState<Record<string, any[]>>({});
+  const [servicesByLevel, setServicesByLevel] = useState<Record<string, any[]>>({});
+
+  const sortedLevels = Object.keys(servicesByLevel).sort((a, b) =>
+    a === "Non défini" ? 1 : b === "Non défini" ? -1 : Number(a) - Number(b)
+  );
 
   async function loadData() {
     try {
-
-      // Get all data
       const results = await Promise.allSettled([
-        getSitesStatus(), 
+        getSitesStatus(),
         getQuarantine(),
-      ]);
+     ]);
+
       if (results[0].status === "fulfilled") {
         const data = results[0].value;
-        setSites(data); 
+        setSites(data);
 
-        const dictionary = Object.fromEntries(data.map((site: any) => [site.name,site.services,]));
+        const grouped = data.flatMap((site: any) =>site.services.map((service: any) => ({...service,siteName: site.name,})))
+            .reduce((groups: Record<string, any[]>, service: any) => {
+              const level = String(service.minLevel ?? "Non défini");
+              (groups[level] ??= []).push(service);
+              return groups;
+            }, {});
 
-        setSitesDictionary(dictionary);
+        setServicesByLevel(grouped);
       }
       if (results[1].status === "fulfilled") {
-        const data = results[1].value;
-        setQuarantine(data.map((quarantine) => quarantine.serviceName));
+        setQuarantine(results[1].value.map((item: any) => item.serviceName));
       }
     } catch (error) {
       console.error("Erreur de récupération des données :", error);
@@ -64,20 +71,41 @@ export default function Gestion() {
         </Button>
       </div>
 
-      {/* priorities services */}
+      {/* List of all priorities services*/}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Star className="h-5 w-5 text-yellow-500" />
-            Services prioritaires
+            Tous les services
           </CardTitle>
-
           <CardDescription>
-            Services qui doivent être préservés en priorité.
+            Services classés par niveau de priorité. Plus le niveau est bas, plus le service est prioritaire.
           </CardDescription>
         </CardHeader>
+        <CardContent className="space-y-6">
+          {sortedLevels.map((level) => (
+            <Card key={level}>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg">
+                  {`Niveau de priorité ${level}`}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 max-h-64 overflow-y-auto">
+                {servicesByLevel[level].map((service: any) => (
+                  <div key={`${service.siteName}-${service.id}`} className="flex items-center justify-between border-b pb-3 last:border-0">
+                    <div className="space-y-1">
+                      <p className="font-medium">
+                        {service.name}
+                      </p>
 
-        <CardContent className="space-y-3">
+                      <p className="text-sm text-muted-foreground">
+                        Site : {service.siteName}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          ))}
         </CardContent>
       </Card>
 
@@ -88,27 +116,27 @@ export default function Gestion() {
             Tous les services
           </CardTitle>
           <CardDescription>
-            État des services sur chaque site.
+        État des services sur chaque site.
           </CardDescription>
-        </CardHeader>     
+        </CardHeader>
         <CardContent>
-          {Object.entries(sitesDictionary).map(([siteName, services]) => (
-            <Card key={siteName} className="mb-4">
-              <CardHeader>
-                  <CardTitle className="text-red-500">
-                    {siteName}
-                  </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 max-h-32 overflow-y-auto space-y-1">
-                {services.map((service: any) => (
-                  <div key={service.id} className="flex items-center justify-between border-b pb-3 last:border-0">
-                      <p className="font-medium">
-                        {service.name}
-                      </p>
-                  </div>
+          {sites.map((site: any) => (
+          <Card key={site.id} className="mb-4">
+            <CardHeader>
+              <CardTitle className="text-red-500">
+                {site.name}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 max-h-32 overflow-y-auto">
+              {site.services.map((service: any) => (
+                <div key={service.id} className="flex items-center justify-between border-b pb-3 last:border-0">
+                  <p className="font-medium">
+                    {service.name}
+                  </p>
+                </div>
                 ))}
-              </CardContent>
-            </Card>
+            </CardContent>
+          </Card>
           ))}
         </CardContent>
       </Card>
