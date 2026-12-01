@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { login, getBattery } from "@/lib/battery-api";
-import { getEnergyLevel, getSitesStatus, getQuarantine } from "@/lib/site-api";
+import { getEnergyLevel, getSitesStatus, getQuarantine, quarantineService } from "@/lib/site-api";
 import { getCpuUsage, getRamUsage, getProcesses, getNginxNetwork } from "@/lib/monitoring-server-api";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +45,7 @@ export default function Admin() {
           getNginxNetwork(token),
           getSitesStatus(),
           getQuarantine(),
+          quarantineService("portail", "accueil",""),
         ]);
 
         // Battery
