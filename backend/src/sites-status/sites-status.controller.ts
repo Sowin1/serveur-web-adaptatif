@@ -56,7 +56,7 @@ export class SitesStatusController {
     return this.sitesStatusService.getSite(siteId);
   }
 
-  /** Changes the priority and/or alwaysOn setting of a site. */
+  /** Changes the priority (high, normal, low, minimal) and/or alwaysOn of a site. */
   @Post(':siteId/settings')
   @HttpCode(200)
   updateSite(

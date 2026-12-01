@@ -7,6 +7,7 @@ import type {
   QuarantineInfo,
   ServiceStatus,
   Site,
+  SitePriority,
 } from '../_lib/types';
 
 export type SiteAction = 'start' | 'stop' | 'restart';
@@ -43,6 +44,20 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
   minute: '2-digit',
 });
 
+export const PRIORITY_LABELS: Record<SitePriority, string> = {
+  high: 'Prioritaire',
+  normal: 'Normale',
+  low: 'Basse',
+  minimal: 'Très basse',
+};
+
+export const PRIORITY_GROUPS: Record<SitePriority, string> = {
+  high: 'Sites prioritaires',
+  normal: 'Priorité normale',
+  low: 'Priorité basse',
+  minimal: 'Priorité très basse',
+};
+
 export function siteState(site: Site): 'running' | 'partial' | 'stopped' {
   const running = site.services.filter((s) => s.active).length;
   if (running === 0) return 'stopped';
@@ -70,6 +85,10 @@ export function describeLevel(status: EnergyStatus | null): string {
   }
   parts.push(`mode ${LEVEL_LABELS[status.level]}`);
   return parts.join(' · ');
+}
+
+export function formatDate(iso: string): string {
+  return DATE_FORMAT.format(new Date(iso));
 }
 
 export function describeQuarantine(quarantine: QuarantineInfo): string {
