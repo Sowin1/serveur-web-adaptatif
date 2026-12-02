@@ -3,6 +3,7 @@ import {
   Logger,
   OnApplicationBootstrap,
   OnApplicationShutdown,
+  Optional,
 } from '@nestjs/common';
 import { EnergyLevelService } from '../sites-status/energy-level.service.js';
 import { DeferredJobs } from './deferred-jobs.js';
@@ -16,6 +17,15 @@ import {
   type Service,
 } from './priorities.js';
 import type { Level } from './rules.js';
+import { StorageService, type JsonValue } from '../storage/storage.service.js';
+
+interface SavedEngineState {
+  services: Service[];
+  level: Level | null;
+  levelSince: number;
+  samples: number[];
+  charging: boolean;
+}
 
 /**
  * How often the battery level is read (ms).
@@ -61,7 +71,23 @@ export class EngineService
   constructor(
     private readonly energy: EnergyLevelService,
     private readonly deferred: DeferredJobs,
-  ) {}
+    @Optional() private readonly storage: StorageService | null = null,
+  ) {
+    if (this.storage) {
+      const saved = this.storage.get(
+        'engine',
+        this.snapshot() as unknown as JsonValue,
+      ) as unknown as SavedEngineState;
+      if (Array.isArray(saved.services)) this.services = saved.services;
+      if (saved.level === null || [0, 1, 2, 3, 4].includes(saved.level)) {
+        this.level = saved.level;
+      }
+      if (typeof saved.levelSince === 'number')
+        this.levelSince = saved.levelSince;
+      if (Array.isArray(saved.samples)) this.samples = saved.samples;
+      if (typeof saved.charging === 'boolean') this.charging = saved.charging;
+    }
+  }
 
   /**
    * Starts the two timers (check and restore)
@@ -99,10 +125,12 @@ export class EngineService
    */
   private remember(percentage: unknown, charging: unknown) {
     this.charging = charging === true;
+    this.persist();
     if (typeof percentage !== 'number') return;
     if (this.samples[this.samples.length - 1] === percentage) return;
     this.samples.push(percentage);
     if (this.samples.length > MAX_SAMPLES) this.samples.shift();
+    this.persist();
   }
 
   /**
@@ -135,6 +163,7 @@ export class EngineService
     const logs = goingUp ? [] : cutService(this.services, level);
 
     for (const line of logs) this.logger.log(line);
+    this.persist();
     return logs;
   }
 
@@ -158,6 +187,7 @@ export class EngineService
     if (this.isRestored(this.level) && getFeatures(this.level).heavyJobs) {
       void this.deferred.flush();
     }
+    this.persist();
     return log;
   }
 
@@ -203,6 +233,20 @@ export class EngineService
    * @returns The services with their current "online" state
    */
   getServices(): Service[] {
-    return this.services;
+    return structuredClone(this.services);
+  }
+
+  private snapshot(): SavedEngineState {
+    return {
+      services: this.services,
+      level: this.level,
+      levelSince: this.levelSince,
+      samples: this.samples,
+      charging: this.charging,
+    };
+  }
+
+  private persist(): void {
+    this.storage?.setNow('engine', this.snapshot() as unknown as JsonValue);
   }
 }

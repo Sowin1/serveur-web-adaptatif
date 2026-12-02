@@ -20,6 +20,7 @@ import type {
   TaskSettings,
   TaskStatus,
 } from './tasks.types.js';
+import { StorageService, type JsonValue } from '../storage/storage.service.js';
 
 /** Number of tasks that may run at the same time, by operating level. */
 export const MAX_RUNNING: Record<OperatingLevel, number> = {
@@ -33,6 +34,7 @@ export const MAX_RUNNING: Record<OperatingLevel, number> = {
 /** What the backup keeps of a task. */
 interface SavedTask {
   id: string;
+  priority: number;
   essential: boolean;
   status: TaskStatus;
   progress: number;
@@ -40,6 +42,14 @@ interface SavedTask {
   finishedAt: string | null;
   lastError: string | null;
   lastResult: string | null;
+  startedAt: string | null;
+  nextRunAt: string | null;
+  forced: boolean;
+}
+
+interface SavedTasksState {
+  level: OperatingLevel | null;
+  tasks: SavedTask[];
 }
 
 /**
@@ -63,6 +73,8 @@ export class TaskQueueService implements OnApplicationShutdown {
     @Optional()
     @Inject(STATE_BACKUP)
     backup: StateBackupService | null = null,
+    @Optional()
+    private readonly storage: StorageService | null = null,
   ) {
     this.tasks = definitions.map((definition, index) =>
       this.createTask(definition, index + 1),
@@ -71,6 +83,23 @@ export class TaskQueueService implements OnApplicationShutdown {
       snapshot: () => this.snapshot(),
       restore: (data) => this.restore(data),
     });
+    if (this.storage) {
+      const saved = this.storage.get('tasks', {
+        level: this.level,
+        tasks: this.snapshot(),
+      } as unknown as JsonValue) as unknown as SavedTasksState | SavedTask[];
+      if (Array.isArray(saved)) {
+        this.restore(saved);
+      } else {
+        if (
+          saved.level === null ||
+          [0, 1, 2, 3, 4].includes(saved.level as OperatingLevel)
+        ) {
+          this.level = saved.level;
+        }
+        this.restore(saved.tasks);
+      }
+    }
   }
 
   /** Stops the running tasks and the planned runs when the application closes. */
@@ -106,6 +135,7 @@ export class TaskQueueService implements OnApplicationShutdown {
     const task = this.createTask(definition, this.tasks.length + 1);
     this.tasks.push(task);
     this.schedule();
+    this.persist();
     return { ...task };
   }
 
@@ -114,6 +144,7 @@ export class TaskQueueService implements OnApplicationShutdown {
     this.logger.log("Applying new operating level");
     this.level = level;
     this.schedule();
+    this.persist();
     return this.getTasks();
   }
 
@@ -133,6 +164,7 @@ export class TaskQueueService implements OnApplicationShutdown {
       this.tasks.splice(0, this.tasks.length, ...others);
     }
     this.schedule();
+    this.persist();
     return this.getTasks();
   }
 
@@ -159,6 +191,7 @@ export class TaskQueueService implements OnApplicationShutdown {
     }
     task.forced = true;
     this.start(task);
+    this.persist();
     return { ...task };
   }
 
@@ -173,6 +206,7 @@ export class TaskQueueService implements OnApplicationShutdown {
     task.forced = false;
     task.status = 'paused';
     this.schedule();
+    this.persist();
     return { ...task };
   }
 
@@ -185,6 +219,7 @@ export class TaskQueueService implements OnApplicationShutdown {
     }
     task.status = task.progress > 0 ? 'suspended' : 'pending';
     this.schedule();
+    this.persist();
     return { ...task };
   }
 
@@ -201,6 +236,7 @@ export class TaskQueueService implements OnApplicationShutdown {
     task.lastError = null;
     task.finishedAt = null;
     this.schedule();
+    this.persist();
     return { ...task };
   }
 
@@ -209,7 +245,10 @@ export class TaskQueueService implements OnApplicationShutdown {
    * allows, then starts the waiting tasks by priority, up to MAX_RUNNING.
    */
   private schedule(): void {
-    if (this.level === null) return;
+    if (this.level === null) {
+      this.persist();
+      return;
+    }
     const level = this.level;
     for (const task of this.tasks) {
       if (task.status === 'running' && !this.canKeepRunning(task, level)) {
@@ -219,6 +258,7 @@ export class TaskQueueService implements OnApplicationShutdown {
         this.logger.log(`Task ${task.id} suspended (energy level ${level})`);
       }
     }
+    this.persist();
     let free =
       MAX_RUNNING[level] -
       this.tasks.filter((t) => t.status === 'running').length;
@@ -259,6 +299,7 @@ export class TaskQueueService implements OnApplicationShutdown {
           onProgress: (progress) => {
             if (!controller.signal.aborted) {
               task.progress = Math.round(Math.min(100, Math.max(0, progress)));
+              this.persist();
             }
           },
         },
@@ -272,6 +313,7 @@ export class TaskQueueService implements OnApplicationShutdown {
         task.lastResult = typeof result === 'string' ? result : null;
         task.finishedAt = new Date().toISOString();
         this.planNextRun(task);
+        this.persist();
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -281,6 +323,7 @@ export class TaskQueueService implements OnApplicationShutdown {
         task.finishedAt = new Date().toISOString();
         this.logger.warn(`Task ${task.id} failed: ${task.lastError}`);
         this.planNextRun(task);
+        this.persist();
       })
       .finally(() => {
         if (this.controllers.get(task.id) === controller) {
@@ -307,6 +350,7 @@ export class TaskQueueService implements OnApplicationShutdown {
         task.status = 'pending';
         task.progress = 0;
         this.schedule();
+        this.persist();
       },
       Math.max(0, at - Date.now()),
     );
@@ -326,6 +370,7 @@ export class TaskQueueService implements OnApplicationShutdown {
   private snapshot(): SavedTask[] {
     return this.tasks.map((task) => ({
       id: task.id,
+      priority: task.priority,
       essential: task.essential,
       status: task.status,
       progress: task.progress,
@@ -333,6 +378,9 @@ export class TaskQueueService implements OnApplicationShutdown {
       finishedAt: task.finishedAt,
       lastError: task.lastError,
       lastResult: task.lastResult,
+      startedAt: task.startedAt,
+      nextRunAt: task.nextRunAt,
+      forced: task.forced,
     }));
   }
 
@@ -369,6 +417,8 @@ export class TaskQueueService implements OnApplicationShutdown {
       if (typeof entry.lastError === 'string') task.lastError = entry.lastError;
       if (typeof entry.finishedAt === 'string')
         task.finishedAt = entry.finishedAt;
+      if (typeof entry.startedAt === 'string') task.startedAt = entry.startedAt;
+      if (typeof entry.forced === 'boolean') task.forced = entry.forced;
       if (entry.status === 'paused') task.status = 'paused';
       else if (entry.status === 'done' || entry.status === 'failed') {
         task.status = entry.status;
@@ -378,6 +428,13 @@ export class TaskQueueService implements OnApplicationShutdown {
         }
       } else task.status = task.progress > 0 ? 'suspended' : 'pending';
     }
+  }
+
+  private persist(): void {
+    this.storage?.setNow('tasks', {
+      level: this.level,
+      tasks: this.snapshot(),
+    } as unknown as JsonValue);
   }
 
   /** Stops the executor of a running task, keeping its progress. */

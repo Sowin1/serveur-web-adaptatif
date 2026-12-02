@@ -2,31 +2,143 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { Mutex } from 'async-mutex';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-type FileContent = {
-  [key: string]: string | number | boolean | null | FileContent;
-};
+export type JsonValue =
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
+type FileContent = { [key: string]: JsonValue };
+
+/** Durable source of truth for the mutable application state. */
 @Injectable()
 export class StorageService implements OnModuleInit {
   private readonly filePath = path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    '../../../projetNeeds.json',
+    process.env.STORAGE_FILE_PATH ??
+      path.join(process.cwd(), '..', 'projetNeeds.json'),
   );
   private readonly mutex = new Mutex();
   private fileContent: FileContent = {};
 
+  constructor() {
+    // Providers which depend on storage read their state in their constructor.
+    this.load();
+  }
+
   async onModuleInit(): Promise<void> {
     await this.filePrevention();
+  }
 
-    const content = await fs.promises.readFile(this.filePath, 'utf8');
-    if (!content.trim()) {
-      this.fileContent = {};
-      await this.fileWriting();
+  /** Returns a detached value, or stores and returns the supplied default. */
+  get<T extends JsonValue>(key: string, defaultValue: T): T {
+    const stored = this.fileContent[key];
+    if (stored === undefined) {
+      this.setNow(key, defaultValue);
+      return structuredClone(defaultValue);
+    }
+    return structuredClone(stored) as T;
+  }
+
+  /** Atomically persists a top-level application state immediately */
+  setNow(key: string, value: JsonValue): void {
+    this.fileContent[key] = structuredClone(value);
+    this.writeNow();
+  }
+
+  /** Async variant used when the caller can wait for durable persistence */
+  async set(key: string, value: JsonValue): Promise<void> {
+    await this.mutex.runExclusive(async () => {
+      this.fileContent[key] = structuredClone(value);
+      await this.writeAtomic();
+    });
+  }
+
+  /** Creates the storage file if it does not exist */
+  async filePrevention(): Promise<void> {
+    await fs.promises.mkdir(path.dirname(this.filePath), { recursive: true });
+    try {
+      await fs.promises.writeFile(this.filePath, '{}\n', {
+        flag: 'wx',
+        mode: 0o600,
+      });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
+  }
+
+  /** Writes the complete in-memory representation atomically */
+  async fileWriting(): Promise<void> {
+    await this.mutex.runExclusive(() => this.writeAtomic());
+  }
+
+  /** Backwards-compatible recursive update. Prefer set() for new code */
+  async writingCrData(
+    key: string,
+    value: JsonValue,
+    data: FileContent = this.fileContent,
+  ): Promise<void> {
+    await this.mutex.runExclusive(async () => {
+      if (!this.writingData(key, value, data)) data[key] = value;
+      await this.writeAtomic();
+    });
+  }
+
+  /** Backwards-compatible recursive lookup. */
+  async retrieveData(
+    key: string,
+    data: FileContent = this.fileContent,
+  ): Promise<JsonValue | undefined> {
+    const result = this.findData(key, data);
+    return result === undefined ? undefined : structuredClone(result);
+  }
+
+  private writingData(key: string, value: JsonValue, data: JsonValue): boolean {
+    if (Array.isArray(data)) {
+      return data.some((entry) => this.writingData(key, value, entry));
+    }
+    if (!this.isObject(data)) return false;
+    for (const [currentKey, currentValue] of Object.entries(data)) {
+      if (currentKey === key) {
+        data[currentKey] = structuredClone(value);
+        return true;
+      }
+      if (this.writingData(key, value, currentValue)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private findData(key: string, data: JsonValue): JsonValue | undefined {
+    if (Array.isArray(data)) {
+      for (const entry of data) {
+        const result = this.findData(key, entry);
+        if (result !== undefined) return result;
+      }
+      return undefined;
+    }
+    if (!this.isObject(data)) return undefined;
+    for (const [currentKey, value] of Object.entries(data)) {
+      if (currentKey === key) return value;
+      const result = this.findData(key, value);
+      if (result !== undefined) return result;
+    }
+    return undefined;
+  }
+
+  private isObject(value: JsonValue): value is FileContent {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  }
+
+  private load(): void {
+    fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+    if (!fs.existsSync(this.filePath)) {
+      this.writeNow();
       return;
     }
-
+    const content = fs.readFileSync(this.filePath, 'utf8');
+    if (!content.trim()) {
+      this.writeNow();
+      return;
+    }
     const parsed: unknown = JSON.parse(content);
     if (
       typeof parsed !== 'object' ||
@@ -35,108 +147,23 @@ export class StorageService implements OnModuleInit {
     ) {
       throw new Error('Storage file must contain a JSON object');
     }
-
     this.fileContent = parsed as FileContent;
   }
 
-  /**
-   * Verification method to avoid that a file is not created
-   */
-  async filePrevention(): Promise<void> {
-    try {
-      await fs.promises.mkdir(path.dirname(this.filePath), { recursive: true });
-      await fs.promises.writeFile(this.filePath, '{}', { flag: 'wx' });
-    } catch (error: any) {
-      if (error.code !== 'EEXIST') {
-        throw error;
-      }
-    }
+  private writeNow(): void {
+    const temporary = `${this.filePath}.${process.pid}.tmp`;
+    fs.writeFileSync(temporary, this.serialize(), { mode: 0o600 });
+    fs.renameSync(temporary, this.filePath);
   }
 
-  /**
-   * Write JSON file
-   */
-  async fileWriting(): Promise<void> {
-    await this.mutex.runExclusive(async () => {
-      await this.filePrevention();
-      try {
-        await fs.promises.writeFile(
-          this.filePath,
-          JSON.stringify(this.fileContent),
-          'utf8',
-        );
-      } catch (e) {
-        throw new Error('Cannot write file' + e);
-      }
-    });
+  private async writeAtomic(): Promise<void> {
+    await fs.promises.mkdir(path.dirname(this.filePath), { recursive: true });
+    const temporary = `${this.filePath}.${process.pid}.tmp`;
+    await fs.promises.writeFile(temporary, this.serialize(), { mode: 0o600 });
+    await fs.promises.rename(temporary, this.filePath);
   }
 
-  /**
-   * Search the specified key into the JSON object to update his value.
-   * If the key is not found create a new one.
-   * @param key The key of the object
-   * @param value Value of the key objet
-   * @param data Data of the object
-   */
-  private async writingData(
-    key: string,
-    value: string,
-    data: FileContent = this.fileContent,
-  ): Promise<boolean> {
-    for (const [keyObj, valueObj] of Object.entries(data)) {
-      if (keyObj === key) {
-        data[keyObj] = value;
-        return true;
-      }
-
-      if (typeof valueObj === 'object' && valueObj !== null) {
-        if (await this.writingData(key, value, valueObj)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  /**
-   * Updates a key recursively or creates it if not found
-   * @param key The key to update or create.
-   * @param value The new value.
-   * @param data The JSON object to search in.
-   */
-  async writingCrData(
-    key: string,
-    value: string,
-    data: FileContent = this.fileContent,
-  ) {
-    await this.mutex.runExclusive(async () => {
-      const find = await this.writingData(key, value, data);
-      if (!find) data[key] = value;
-    });
-  }
-
-  /**
-   * Searches for a specified key in the JSON object
-   * and returns its associated value.
-   * @param key The key to search for.
-   * @param data The object to search in.
-   * @returns The associated value, or undefined if not found.
-   */
-  async retrieveData(
-    key: string,
-    data: FileContent = this.fileContent,
-  ): Promise<string | number | boolean | null | FileContent | undefined> {
-    for (const [keyObj, valueObj] of Object.entries(data)) {
-      if (keyObj === key) {
-        return valueObj;
-      }
-      if (typeof valueObj === 'object' && valueObj !== null) {
-        const result = await this.retrieveData(key, valueObj);
-        if (result !== undefined) {
-          return result;
-        }
-      }
-    }
-    return undefined;
+  private serialize(): string {
+    return `${JSON.stringify(this.fileContent, null, 2)}\n`;
   }
 }
