@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, Body } from '@nestjs/common';
+import { Controller, Get, Post, Param } from '@nestjs/common';
 import { SleepingService, SleepingServiceConfig } from './sleeping-service.js';
 
 @Controller('sleeping-services')

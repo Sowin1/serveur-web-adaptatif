@@ -11,7 +11,6 @@ export class ManualOverrideService {
     reason: '',
   };
 
- 
   setOverride(
     isOverridden: boolean,
     forcedMode: number,

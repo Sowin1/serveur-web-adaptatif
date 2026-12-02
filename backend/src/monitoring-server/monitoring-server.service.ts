@@ -163,8 +163,11 @@ export class MonitoringServerService {
   nginxStats(): NginxReturn[] {
     const logs = this._getNginxLogs();
     const logsLines = logs.split('\n').filter((line) => line.trim() !== '');
-    
-    const statsMap = new Map<string, { status: number; received: number; sent: number }>();
+
+    const statsMap = new Map<
+      string,
+      { status: number; received: number; sent: number }
+    >();
 
     for (const line of logsLines) {
       const service = JSON.parse(line) as NginxRawLogLine;
@@ -188,4 +191,3 @@ export class MonitoringServerService {
     }));
   }
 }
-
