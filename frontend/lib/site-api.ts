@@ -1,5 +1,28 @@
 const API_URL = "/api/sites";
 
+export type ServiceStatus = "active" | "stopped" | "error" | "quarantine";
+export type ServiceControlAction = "start" | "stop" | "restart";
+
+/** Information required to control a service from the admin interface. */
+export interface ManagedService {
+  id: string;
+  name: string;
+  status: ServiceStatus;
+  active: boolean;
+  quarantine: { cause: string } | null;
+}
+
+/** Site and services returned by the monitoring API. */
+export interface ManagedSite {
+  id: string;
+  name: string;
+  services: ManagedService[];
+}
+
+/**
+ * Sends a request to the sites API and preserves backend error messages.
+ * The JSON header is only added when a request body is provided.
+ */
 async function request<T>(
   endpoint: string,
   method: string = "GET",
@@ -7,23 +30,45 @@ async function request<T>(
 ): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
     method,
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers:
+      body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body !== undefined ? JSON.stringify(body) : undefined,
     cache: "no-store",
   });
 
-  if (!response.ok) {
-    throw new Error(`Erreur API : ${response.status}`);
+  const responseText = await response.text();
+  let data: unknown;
+  try {
+    data = responseText ? JSON.parse(responseText) : null;
+  } catch {
+    data = responseText;
   }
 
-  return response.json();
+  if (!response.ok) {
+    const message =
+      data &&
+      typeof data === "object" &&
+      "message" in data
+        ? Array.isArray(data.message)
+          ? data.message.join(", ")
+          : String(data.message)
+        : typeof data === "string" && data
+          ? data
+          : response.statusText;
+    throw new Error(
+      `Erreur API (${response.status})${message ? ` : ${message}` : ""}`
+    );
+  }
+
+  if (data === null) {
+    throw new Error("Réponse API vide ou invalide");
+  }
+  return data as T;
 }
 
-// List of website and status
-export function getSitesStatus() {
-  return request("/status");
+/** Fetches the sites and their services' current status. */
+export function getSitesStatus(): Promise<ManagedSite[]> {
+  return request<ManagedSite[]>("/status");
 }
 
 // Actual Energy level
@@ -76,19 +121,28 @@ export function releaseSite(siteId: string) {
   return request(`/${siteId}/release`, "POST");
 }
 
-// Start a service
+/** Requests that the backend starts a specific service. */
 export function startService(siteId: string, serviceId: string) {
-  return request(`/${siteId}/services/${serviceId}/start`,"POST");
+  return request<ManagedService>(
+    `/${siteId}/services/${serviceId}/start`,
+    "POST"
+  );
 }
 
-// Stop a service
+/** Requests that the backend stops a specific service. */
 export function stopService(siteId: string, serviceId: string) {
-  return request(`/${siteId}/services/${serviceId}/stop`, "POST");
+  return request<ManagedService>(
+    `/${siteId}/services/${serviceId}/stop`,
+    "POST"
+  );
 }
 
-// Restart a service
+/** Requests that the backend restarts a specific service. */
 export function restartService(siteId: string, serviceId: string) {
-  return request(`/${siteId}/services/${serviceId}/restart`,"POST");
+  return request<ManagedService>(
+    `/${siteId}/services/${serviceId}/restart`,
+    "POST"
+  );
 }
 
 // Put a service in quarantine

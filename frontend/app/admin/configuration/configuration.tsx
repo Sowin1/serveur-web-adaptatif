@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   Card,
@@ -32,7 +32,19 @@ import {
   ShieldCheck,
   Save,
   Server,
+  RefreshCw,
 } from "lucide-react";
+import {
+  getSitesStatus,
+  restartService,
+  startService,
+  stopService,
+} from "@/lib/site-api";
+import type {
+  ManagedService,
+  ManagedSite,
+  ServiceControlAction,
+} from "@/lib/site-api";
 
 type Priority = "Critique" | "Haute" | "Normale";
 
@@ -61,6 +73,90 @@ const weekDays = [
 ];
 
 export default function Configuration() {
+  const [managedSites, setManagedSites] = useState<ManagedSite[]>([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [servicesError, setServicesError] = useState<string | null>(null);
+  const [pendingService, setPendingService] = useState<string | null>(null);
+
+  /** Reloads the sites and service status currently known by the backend. */
+  async function loadManagedSites() {
+    setServicesLoading(true);
+    setServicesError(null);
+    try {
+      setManagedSites(await getSitesStatus());
+    } catch (error) {
+      setServicesError(
+        error instanceof Error ? error.message : "Impossible de charger les services."
+      );
+    } finally {
+      setServicesLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    getSitesStatus()
+      .then((sites) => {
+        if (!cancelled) setManagedSites(sites);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setServicesError(
+            error instanceof Error
+              ? error.message
+              : "Impossible de charger les services."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setServicesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /** Runs an action and replaces the local state with the API response. */
+  async function controlManagedService(
+    site: ManagedSite,
+    service: ManagedService,
+    action: ServiceControlAction
+  ) {
+    const key = `${site.id}/${service.id}`;
+    setPendingService(key);
+    setServicesError(null);
+    try {
+      const updatedService =
+        action === "start"
+          ? await startService(site.id, service.id)
+          : action === "stop"
+            ? await stopService(site.id, service.id)
+            : await restartService(site.id, service.id);
+
+      setManagedSites((current) =>
+        current.map((currentSite) =>
+          currentSite.id === site.id
+            ? {
+                ...currentSite,
+                services: currentSite.services.map((currentService) =>
+                  currentService.id === service.id
+                    ? updatedService
+                    : currentService
+                ),
+              }
+            : currentSite
+        )
+      );
+    } catch (error) {
+      setServicesError(
+        error instanceof Error ? error.message : "L’action sur le service a échoué."
+      );
+    } finally {
+      setPendingService(null);
+    }
+  }
+
   const [services, setServices] = useState<Service[]>([
     {
       id: 1,
@@ -116,29 +212,6 @@ export default function Configuration() {
     updateService(id, { days });
   }
 
-  function controlService(id: number, action: "start" | "stop" | "restart") {
-    setServices((previous) =>
-      previous.map((service) => {
-        if (service.id !== id) return service;
-
-        if (action === "start") {
-          return { ...service, status: "running" };
-        }
-
-        if (action === "stop") {
-          return { ...service, status: "stopped" };
-        }
-
-        return { ...service, status: "running" };
-      })
-    );
-
-    // À remplacer par tes appels API :
-    // startService(...)
-    // stopService(...)
-    // restartService(...)
-  }
-
   function saveConfiguration(service: Service) {
     console.log("Configuration à envoyer au backend :", service);
 
@@ -178,7 +251,9 @@ export default function Configuration() {
               <p className="text-sm text-muted-foreground">
                 Services configurés
               </p>
-              <p className="text-3xl font-bold">{services.length}</p>
+              <p className="text-3xl font-bold">
+                {managedSites.reduce((count, site) => count + site.services.length, 0)}
+              </p>
             </div>
             <Server className="h-8 w-8 text-muted-foreground" />
           </CardContent>
@@ -191,7 +266,11 @@ export default function Configuration() {
                 Services actifs
               </p>
               <p className="text-3xl font-bold">
-                {services.filter((s) => s.status === "running").length}
+                {managedSites.reduce(
+                  (count, site) =>
+                    count + site.services.filter((service) => service.active).length,
+                  0
+                )}
               </p>
             </div>
             <Play className="h-8 w-8 text-green-500" />
@@ -216,70 +295,121 @@ export default function Configuration() {
       {/* Contrôle des services */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Settings className="h-5 w-5" />
-            Contrôle des services
-          </CardTitle>
-          <CardDescription>
-            Démarrez, arrêtez ou redémarrez les services.
-          </CardDescription>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Settings className="h-5 w-5" />
+                Contrôle des services
+              </CardTitle>
+              <CardDescription>
+                État actuel et commandes des services disponibles.
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void loadManagedSites()}
+              disabled={servicesLoading || pendingService !== null}
+            >
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Actualiser
+            </Button>
+          </div>
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {services.map((service) => (
-            <div
-              key={service.id}
-              className="flex flex-col gap-4 rounded-lg border p-4 md:flex-row md:items-center md:justify-between"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="font-semibold">{service.name}</h3>
-                  <Badge
-                    variant={
-                      service.status === "running"
-                        ? "default"
-                        : "destructive"
-                    }
+          {servicesError && (
+            <p role="alert" className="text-sm text-destructive">
+              {servicesError}
+            </p>
+          )}
+          {servicesLoading ? (
+            <p className="py-4 text-sm text-muted-foreground">
+              Chargement des services…
+            </p>
+          ) : managedSites.length === 0 ? (
+            <p className="py-4 text-sm text-muted-foreground">
+              Aucun service disponible.
+            </p>
+          ) : (
+            managedSites.flatMap((site) =>
+              site.services.map((service) => {
+                const key = `${site.id}/${service.id}`;
+                const isPending = pendingService === key;
+                const statusLabel =
+                  service.status === "active"
+                    ? "En marche"
+                    : service.status === "stopped"
+                      ? "Arrêté"
+                      : service.status === "quarantine"
+                        ? "En quarantaine"
+                        : "En erreur";
+
+                return (
+                  <div
+                    key={key}
+                    className="flex flex-col gap-3 border-b pb-4 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    {service.status === "running" ? "Actif" : "Arrêté"}
-                  </Badge>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {service.description}
-                </p>
-              </div>
+                    <div className="min-w-0">
+                      <p className="font-medium">{service.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {site.name} · {statusLabel}
+                      </p>
+                    </div>
 
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => controlService(service.id, "start")}
-                  disabled={service.status === "running"}
-                >
-                  <Play className="mr-2 h-4 w-4" />
-                  Démarrer
-                </Button>
-
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => controlService(service.id, "stop")}
-                  disabled={service.status === "stopped"}
-                >
-                  <Square className="mr-2 h-4 w-4" />
-                  Arrêter
-                </Button>
-
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => controlService(service.id, "restart")}
-                >
-                  <RotateCcw className="mr-2 h-4 w-4" />
-                  Redémarrer
-                </Button>
-              </div>
-            </div>
-          ))}
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          void controlManagedService(site, service, "start")
+                        }
+                        disabled={
+                          pendingService !== null ||
+                          service.active ||
+                          service.status === "quarantine"
+                        }
+                      >
+                        <Play className="mr-2 h-4 w-4" />
+                        Démarrer
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          void controlManagedService(site, service, "stop")
+                        }
+                        disabled={pendingService !== null || !service.active}
+                      >
+                        <Square className="mr-2 h-4 w-4" />
+                        Arrêter
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          void controlManagedService(site, service, "restart")
+                        }
+                        disabled={pendingService !== null}
+                      >
+                        <RotateCcw className="mr-2 h-4 w-4" />
+                        Redémarrer
+                      </Button>
+                      {isPending && (
+                        <span className="sr-only" role="status">
+                          Action en cours sur {service.name}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )
+          )}
         </CardContent>
       </Card>
 
@@ -291,7 +421,7 @@ export default function Configuration() {
             Gestion des priorités
           </CardTitle>
           <CardDescription>
-            Définissez l'importance de chaque service pour la gestion énergétique.
+            Définissez l&apos;importance de chaque service pour la gestion énergétique.
           </CardDescription>
         </CardHeader>
 
@@ -313,9 +443,9 @@ export default function Configuration() {
 
                 <Select
                   value={service.priority}
-                  onValueChange={(value: Priority) =>
-                    updateService(service.id, { priority: value })
-                  }
+                  onValueChange={(value) => {
+                    if (value) updateService(service.id, { priority: value });
+                  }}
                 >
                   <SelectTrigger className="w-36">
                     <SelectValue />
@@ -390,7 +520,7 @@ export default function Configuration() {
 
                     <div className="space-y-2">
                       <label className="text-sm font-medium">
-                        Heure d'arrêt
+                        Heure d&apos;arrêt
                       </label>
                       <Input
                         type="time"
