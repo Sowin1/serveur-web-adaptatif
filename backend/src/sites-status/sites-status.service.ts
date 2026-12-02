@@ -397,9 +397,9 @@ export class SitesStatusService implements OnApplicationBootstrap {
     siteId: string,
     serviceId: string,
     settings: unknown,
-  ): Service {
+  ): Promise<Service> {
     this.logger.log("Priority changes");
-    const { service } = this.find(siteId, serviceId);
+    const { site, service } = this.find(siteId, serviceId);
     const parsed = this.parseSettings(settings);
     if (parsed.priority !== undefined) service.priority = parsed.priority;
     if (parsed.neverAutoStop !== undefined) {

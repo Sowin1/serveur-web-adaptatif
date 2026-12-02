@@ -2,40 +2,11 @@
 
 import { useEffect, useState, useCallback } from 'react';
 
-<<<<<<< HEAD
 import { getSitesStatus, getQuarantine } from "@/lib/site-api";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
-=======
-import { getSitesStatus, getQuarantine } from '@/lib/site-api';
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { RefreshCw, ShieldAlert } from 'lucide-react';
-
-interface Service {
-  id: string | number;
-  name: string;
-  minLevel?: number | string;
-  siteName?: string;
-  [key: string]: unknown;
-}
-
-interface Site {
-  id: string | number;
-  name: string;
-  services: Service[];
-  [key: string]: unknown;
-}
->>>>>>> 927e59674b3dd8dcc890e0ce76d43aca2b76df53
 
 export default function Gestion() {
   const [quarantine, setQuarantine] = useState<string[]>([]);
@@ -74,16 +45,8 @@ export default function Gestion() {
 
         setServicesByLevel(grouped);
       }
-<<<<<<< HEAD
       if (results[1].status === "fulfilled") {
         setQuarantine(results[1].value);
-=======
-      if (results[1].status === 'fulfilled') {
-        const quarantineData = results[1].value as Array<{
-          serviceName: string;
-        }>;
-        setQuarantine(quarantineData.map((item) => item.serviceName));
->>>>>>> 927e59674b3dd8dcc890e0ce76d43aca2b76df53
       }
     } catch (error) {
       console.error('Erreur de récupération des données :', error);
@@ -186,7 +149,6 @@ export default function Gestion() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-red-500">
-<<<<<<< HEAD
           Services en quarantaine
         </CardTitle>
         <CardDescription>
@@ -206,21 +168,6 @@ export default function Gestion() {
               </div>
             </div>
           ))}
-=======
-            <ShieldAlert className="h-5 w-5" />
-            Services en quarantaine
-          </CardTitle>
-          <CardDescription>
-            Services isolés ou placés en quarantaine.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="max-h-32 overflow-y-auto space-y-1">
-            {quarantine.map((name, index) => (
-              <p key={index}>{name}</p>
-            ))}
-          </div>
->>>>>>> 927e59674b3dd8dcc890e0ce76d43aca2b76df53
         </CardContent>
       </Card>
     </div>

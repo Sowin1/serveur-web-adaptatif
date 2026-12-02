@@ -1,19 +1,13 @@
 const API_URL = '/api/monitoring-server';
 
-<<<<<<< HEAD
 /**
  * Sends an HTTP GET request to the API with JWT authentication.
  * @param endpoint 
  * @param token JWT authentification
  * @returns 
  */
-async function request<T>(
-  endpoint: string,
-  token: string
-): Promise<T> {
-=======
 async function request<T>(endpoint: string, token: string): Promise<T> {
->>>>>>> 927e59674b3dd8dcc890e0ce76d43aca2b76df53
+
   const response = await fetch(`${API_URL}${endpoint}`, {
     headers: {
       Authorization: `Bearer ${token}`,
