@@ -1,15 +1,13 @@
 const API_URL = '/api/sites';
 
-async function request<T>(
-  endpoint: string,
-  method: string = 'GET',
-  body?: unknown,
-): Promise<T> {
+async function request<T>(endpoint: string, method: string = 'GET', body?: unknown): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
     method,
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: body !== undefined
+      ? {
+          'Content-Type': 'application/json',
+        }
+      : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
     cache: 'no-store',
   });
@@ -62,7 +60,7 @@ export function getSite(siteId: string) {
   return request(`/${siteId}`);
 }
 
-// Modifie a site parameters
+// Update a site
 export function updateSite(siteId: string, body: unknown) {
   return request(`/${siteId}/settings`, 'POST', body);
 }
@@ -125,7 +123,7 @@ export function releaseService(siteId: string, serviceId: string) {
 export function updateServiceSettings(
   siteId: string,
   serviceId: string,
-  body: unknown,
+  body: { minLevel: number },
 ) {
   return request(`/${siteId}/services/${serviceId}/settings`, 'POST', body);
 }
