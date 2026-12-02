@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useMemo, useState } from "react";
+import { useMemo, useState } from 'react';
 
 import {
   Card,
@@ -8,11 +8,11 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from '@/components/ui/card';
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 import {
   Select,
@@ -20,7 +20,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
 
 import {
   History,
@@ -34,11 +34,11 @@ import {
   Server,
   Activity,
   ShieldAlert,
-} from "lucide-react";
+} from 'lucide-react';
 
-type EventType = "optimization" | "incident";
+type EventType = 'optimization' | 'incident';
 
-type EventSeverity = "info" | "warning" | "critical" | "success";
+type EventSeverity = 'info' | 'warning' | 'critical' | 'success';
 
 interface HistoryEvent {
   id: number;
@@ -54,82 +54,82 @@ interface HistoryEvent {
 const initialEvents: HistoryEvent[] = [
   {
     id: 1,
-    type: "optimization",
-    title: "Arrêt automatique du service Node.js",
-    description: "Service arrêté pour réduire la consommation énergétique.",
-    service: "Node.js",
-    date: "2026-11-29T22:30:00",
-    severity: "success",
-    details: "Économie estimée : 12 W.",
+    type: 'optimization',
+    title: 'Arrêt automatique du service Node.js',
+    description: 'Service arrêté pour réduire la consommation énergétique.',
+    service: 'Node.js',
+    date: '2026-11-29T22:30:00',
+    severity: 'success',
+    details: 'Économie estimée : 12 W.',
   },
   {
     id: 2,
-    type: "optimization",
-    title: "Modification de priorité",
-    description: "La priorité du service Nginx a été augmentée.",
-    service: "Nginx",
-    date: "2026-11-29T18:15:00",
-    severity: "info",
-    details: "Ancienne priorité : Normale. Nouvelle priorité : Critique.",
+    type: 'optimization',
+    title: 'Modification de priorité',
+    description: 'La priorité du service Nginx a été augmentée.',
+    service: 'Nginx',
+    date: '2026-11-29T18:15:00',
+    severity: 'info',
+    details: 'Ancienne priorité : Normale. Nouvelle priorité : Critique.',
   },
   {
     id: 3,
-    type: "incident",
-    title: "Service indisponible",
-    description: "Le service PostgreSQL ne répond plus.",
-    service: "PostgreSQL",
-    date: "2026-11-29T16:42:00",
-    severity: "critical",
-    details: "Une tentative de redémarrage a été effectuée.",
+    type: 'incident',
+    title: 'Service indisponible',
+    description: 'Le service PostgreSQL ne répond plus.',
+    service: 'PostgreSQL',
+    date: '2026-11-29T16:42:00',
+    severity: 'critical',
+    details: 'Une tentative de redémarrage a été effectuée.',
   },
   {
     id: 4,
-    type: "incident",
-    title: "Service placé en quarantaine",
-    description: "Comportement anormal détecté sur un service.",
-    service: "Unknown Service",
-    date: "2026-11-29T14:20:00",
-    severity: "warning",
-    details: "Le service a été isolé en attendant une vérification.",
+    type: 'incident',
+    title: 'Service placé en quarantaine',
+    description: 'Comportement anormal détecté sur un service.',
+    service: 'Unknown Service',
+    date: '2026-11-29T14:20:00',
+    severity: 'warning',
+    details: 'Le service a été isolé en attendant une vérification.',
   },
   {
     id: 5,
-    type: "optimization",
-    title: "Démarrage automatique",
-    description: "Le service Nginx a été démarré selon son calendrier.",
-    service: "Nginx",
-    date: "2026-11-29T08:00:00",
-    severity: "success",
-    details: "Démarrage programmé à 08:00.",
+    type: 'optimization',
+    title: 'Démarrage automatique',
+    description: 'Le service Nginx a été démarré selon son calendrier.',
+    service: 'Nginx',
+    date: '2026-11-29T08:00:00',
+    severity: 'success',
+    details: 'Démarrage programmé à 08:00.',
   },
   {
     id: 6,
-    type: "incident",
-    title: "Erreur de connexion",
-    description: "Une erreur de communication avec un service a été détectée.",
-    service: "API",
-    date: "2026-11-28T19:35:00",
-    severity: "warning",
-    details: "Le service a retrouvé un fonctionnement normal.",
+    type: 'incident',
+    title: 'Erreur de connexion',
+    description: 'Une erreur de communication avec un service a été détectée.',
+    service: 'API',
+    date: '2026-11-28T19:35:00',
+    severity: 'warning',
+    details: 'Le service a retrouvé un fonctionnement normal.',
   },
   {
     id: 7,
-    type: "optimization",
-    title: "Optimisation énergétique",
-    description: "Réduction de la consommation des services secondaires.",
-    service: "Serveur",
-    date: "2026-11-28T15:10:00",
-    severity: "success",
-    details: "Économie estimée : 8 W.",
+    type: 'optimization',
+    title: 'Optimisation énergétique',
+    description: 'Réduction de la consommation des services secondaires.',
+    service: 'Serveur',
+    date: '2026-11-28T15:10:00',
+    severity: 'success',
+    details: 'Économie estimée : 8 W.',
   },
 ];
 
 export default function Historique() {
-  const [events, setEvents] = useState<HistoryEvent[]>(initialEvents);
+  const [events] = useState<HistoryEvent[]>(initialEvents);
 
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState("all");
-  const [severityFilter, setSeverityFilter] = useState("all");
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [severityFilter, setSeverityFilter] = useState('all');
 
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
@@ -138,47 +138,42 @@ export default function Historique() {
         event.service.toLowerCase().includes(search.toLowerCase()) ||
         event.description.toLowerCase().includes(search.toLowerCase());
 
-      const matchesType =
-        typeFilter === "all" || event.type === typeFilter;
+      const matchesType = typeFilter === 'all' || event.type === typeFilter;
 
       const matchesSeverity =
-        severityFilter === "all" || event.severity === severityFilter;
+        severityFilter === 'all' || event.severity === severityFilter;
 
       return matchesSearch && matchesType && matchesSeverity;
     });
   }, [events, search, typeFilter, severityFilter]);
 
-  const optimizations = events.filter(
-    (event) => event.type === "optimization"
-  );
+  const optimizations = events.filter((event) => event.type === 'optimization');
 
-  const incidents = events.filter(
-    (event) => event.type === "incident"
-  );
+  const incidents = events.filter((event) => event.type === 'incident');
 
   const criticalIncidents = incidents.filter(
-    (event) => event.severity === "critical"
+    (event) => event.severity === 'critical',
   );
 
   function formatDate(date: string) {
-    return new Date(date).toLocaleString("fr-FR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
+    return new Date(date).toLocaleString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
     });
   }
 
   function getSeverityBadge(severity: EventSeverity) {
     switch (severity) {
-      case "critical":
+      case 'critical':
         return <Badge variant="destructive">Critique</Badge>;
 
-      case "warning":
+      case 'warning':
         return <Badge className="bg-orange-500">Attention</Badge>;
 
-      case "success":
+      case 'success':
         return <Badge className="bg-green-600">Réussi</Badge>;
 
       default:
@@ -187,15 +182,15 @@ export default function Historique() {
   }
 
   function getEventIcon(event: HistoryEvent) {
-    if (event.type === "optimization") {
+    if (event.type === 'optimization') {
       return <Zap className="h-5 w-5 text-yellow-500" />;
     }
 
-    if (event.severity === "critical") {
+    if (event.severity === 'critical') {
       return <XCircle className="h-5 w-5 text-red-500" />;
     }
 
-    if (event.severity === "warning") {
+    if (event.severity === 'warning') {
       return <AlertTriangle className="h-5 w-5 text-orange-500" />;
     }
 
@@ -209,13 +204,10 @@ export default function Historique() {
 
   return (
     <div className="space-y-6 p-6">
-
       {/* En-tête */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold">
-            Historique et événements
-          </h1>
+          <h1 className="text-3xl font-bold">Historique et événements</h1>
           <p className="text-muted-foreground mt-1">
             Consultez les optimisations et les incidents passés du serveur.
           </p>
@@ -229,13 +221,10 @@ export default function Historique() {
 
       {/* Statistiques */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-
         <Card>
           <CardContent className="flex items-center justify-between p-6">
             <div>
-              <p className="text-sm text-muted-foreground">
-                Total événements
-              </p>
+              <p className="text-sm text-muted-foreground">Total événements</p>
               <p className="text-3xl font-bold">{events.length}</p>
             </div>
             <History className="h-8 w-8 text-muted-foreground" />
@@ -245,9 +234,7 @@ export default function Historique() {
         <Card>
           <CardContent className="flex items-center justify-between p-6">
             <div>
-              <p className="text-sm text-muted-foreground">
-                Optimisations
-              </p>
+              <p className="text-sm text-muted-foreground">Optimisations</p>
               <p className="text-3xl font-bold">{optimizations.length}</p>
             </div>
             <Zap className="h-8 w-8 text-yellow-500" />
@@ -257,9 +244,7 @@ export default function Historique() {
         <Card>
           <CardContent className="flex items-center justify-between p-6">
             <div>
-              <p className="text-sm text-muted-foreground">
-                Incidents
-              </p>
+              <p className="text-sm text-muted-foreground">Incidents</p>
               <p className="text-3xl font-bold">{incidents.length}</p>
             </div>
             <AlertTriangle className="h-8 w-8 text-orange-500" />
@@ -277,7 +262,6 @@ export default function Historique() {
             <XCircle className="h-8 w-8 text-red-500" />
           </CardContent>
         </Card>
-
       </div>
 
       {/* Historique des optimisations */}
@@ -399,12 +383,11 @@ export default function Historique() {
             Journal complet des événements
           </CardTitle>
           <CardDescription>
-            Recherchez et filtrez l'ensemble des événements enregistrés.
+            Recherchez et filtrez l&apos;ensemble des événements enregistrés.
           </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-4">
-
           <div className="flex flex-col gap-3 md:flex-row">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -442,12 +425,8 @@ export default function Historique() {
           </div>
 
           <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {filteredEvents.length} événement(s) trouvé(s)
-            </span>
-            <span>
-              {events.length} au total
-            </span>
+            <span>{filteredEvents.length} événement(s) trouvé(s)</span>
+            <span>{events.length} au total</span>
           </div>
 
           <div className="max-h-[500px] space-y-3 overflow-y-auto pr-2">
@@ -460,8 +439,7 @@ export default function Historique() {
                 .slice()
                 .sort(
                   (a, b) =>
-                    new Date(b.date).getTime() -
-                    new Date(a.date).getTime()
+                    new Date(b.date).getTime() - new Date(a.date).getTime(),
                 )
                 .map((event) => (
                   <div
@@ -494,7 +472,6 @@ export default function Historique() {
           </div>
         </CardContent>
       </Card>
-
     </div>
   );
 }
