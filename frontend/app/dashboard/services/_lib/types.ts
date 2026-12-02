@@ -74,6 +74,7 @@ export interface SiteSettings {
 export interface ServiceSettings {
   priority?: boolean;
   neverAutoStop?: boolean;
+  minLevel?: OperatingLevel;
 }
 
 export type TaskStatus =

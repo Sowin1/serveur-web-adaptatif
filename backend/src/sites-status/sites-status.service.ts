@@ -32,6 +32,9 @@ import type {
   StopSource,
 } from './sites.types.js';
 
+/** Values accepted for the minLevel of a service. */
+const OPERATING_LEVELS: OperatingLevel[] = [0, 1, 2, 3, 4];
+
 /** Number of failures in a row that puts a service in quarantine. */
 export const MAX_FAILURES = 3;
 
@@ -54,6 +57,7 @@ interface SavedSite {
     id: string;
     priority: boolean;
     neverAutoStop: boolean;
+    minLevel: OperatingLevel;
     failures: number;
     quarantine: QuarantineInfo | null;
   }[];
@@ -361,19 +365,29 @@ export class SitesStatusService implements OnApplicationBootstrap {
   }
 
   /**
-   * Changes the priority and/or neverAutoStop flags of a service.
-   * @param settings { priority?: boolean, neverAutoStop?: boolean }
+   * Changes the priority, neverAutoStop and/or minLevel of a service.
+   * A new minLevel is applied right away with the current energy level:
+   * the service starts or stops if needed (a protected service is not stopped).
+   * @param settings { priority?: boolean, neverAutoStop?: boolean, minLevel?: 0 | 1 | 2 | 3 | 4 }
    */
-  updateSettings(
+  async updateSettings(
     siteId: string,
     serviceId: string,
     settings: unknown,
-  ): Service {
-    const { service } = this.find(siteId, serviceId);
+  ): Promise<Service> {
+    const { site, service } = this.find(siteId, serviceId);
     const parsed = this.parseSettings(settings);
     if (parsed.priority !== undefined) service.priority = parsed.priority;
     if (parsed.neverAutoStop !== undefined) {
       service.neverAutoStop = parsed.neverAutoStop;
+    }
+    if (parsed.minLevel !== undefined) {
+      service.minLevel = parsed.minLevel;
+      service.manual = false;
+      if (this.level !== null) {
+        await this.applyLevelToService(site, service, this.level);
+      }
+      await this.sync();
     }
     return this.toService(service);
   }
@@ -475,15 +489,27 @@ export class SitesStatusService implements OnApplicationBootstrap {
     }
     for (const service of site.services) {
       if (service.manual) continue;
-      const allowed = site.alwaysOn || level >= service.minLevel;
-      if (
-        allowed &&
-        (service.status === 'stopped' || service.status === 'error')
-      ) {
-        await this.launch(site, service);
-      } else if (!allowed && !service.neverAutoStop) {
-        await this.halt(site, service);
-      }
+      await this.applyLevelToService(site, service, level);
+    }
+  }
+
+  /**
+   * Starts a service that the level allows, or stops one that it no longer
+   * allows (unless it is protected). Quarantined services are never touched.
+   */
+  private async applyLevelToService(
+    site: SiteState,
+    service: ServiceState,
+    level: OperatingLevel,
+  ): Promise<void> {
+    const allowed = site.alwaysOn || level >= service.minLevel;
+    if (
+      allowed &&
+      (service.status === 'stopped' || service.status === 'error')
+    ) {
+      await this.launch(site, service);
+    } else if (!allowed && !service.neverAutoStop) {
+      await this.halt(site, service);
     }
   }
 
@@ -497,6 +523,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
         id: service.id,
         priority: service.priority,
         neverAutoStop: service.neverAutoStop,
+        minLevel: service.minLevel,
         failures: service.failures,
         quarantine: service.quarantine,
       })),
@@ -524,6 +551,9 @@ export class SitesStatusService implements OnApplicationBootstrap {
           service.priority = entry.priority;
         if (typeof entry.neverAutoStop === 'boolean') {
           service.neverAutoStop = entry.neverAutoStop;
+        }
+        if (OPERATING_LEVELS.includes(entry.minLevel)) {
+          service.minLevel = entry.minLevel;
         }
         const quarantine = entry.quarantine;
         if (
@@ -642,10 +672,17 @@ export class SitesStatusService implements OnApplicationBootstrap {
     if (typeof settings !== 'object' || settings === null) {
       throw new BadRequestException('Body must be a JSON object');
     }
-    const { priority, neverAutoStop } = settings as Record<string, unknown>;
-    if (priority === undefined && neverAutoStop === undefined) {
+    const { priority, neverAutoStop, minLevel } = settings as Record<
+      string,
+      unknown
+    >;
+    if (
+      priority === undefined &&
+      neverAutoStop === undefined &&
+      minLevel === undefined
+    ) {
       throw new BadRequestException(
-        'Body must contain priority or neverAutoStop',
+        'Body must contain priority, neverAutoStop or minLevel',
       );
     }
     if (priority !== undefined && typeof priority !== 'boolean') {
@@ -654,7 +691,17 @@ export class SitesStatusService implements OnApplicationBootstrap {
     if (neverAutoStop !== undefined && typeof neverAutoStop !== 'boolean') {
       throw new BadRequestException('neverAutoStop must be a boolean');
     }
-    return { priority, neverAutoStop };
+    if (
+      minLevel !== undefined &&
+      !OPERATING_LEVELS.includes(minLevel as OperatingLevel)
+    ) {
+      throw new BadRequestException('minLevel must be 0, 1, 2, 3 or 4');
+    }
+    return {
+      priority,
+      neverAutoStop,
+      minLevel: minLevel as OperatingLevel | undefined,
+    };
   }
 
   /** Finds a site or throws 404. */

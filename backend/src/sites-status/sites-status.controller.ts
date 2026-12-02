@@ -146,14 +146,14 @@ export class SitesStatusController {
     return this.sitesStatusService.releaseService(siteId, serviceId);
   }
 
-  /** Changes the priority and/or neverAutoStop flags of a service. */
+  /** Changes the priority, neverAutoStop and/or minLevel of a service. */
   @Post(':siteId/services/:serviceId/settings')
   @HttpCode(200)
   updateSettings(
     @Param('siteId') siteId: string,
     @Param('serviceId') serviceId: string,
     @Body() body: unknown,
-  ): Service {
+  ): Promise<Service> {
     return this.sitesStatusService.updateSettings(siteId, serviceId, body);
   }
 }

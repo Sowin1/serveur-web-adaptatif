@@ -56,7 +56,10 @@ export default function ServicesPage() {
       Promise.all([
         fetchSites(),
         fetchLevel().catch(() => null),
-        fetchTasks().catch(() => null),
+        fetchTasks().catch((e: unknown) => {
+          if (e instanceof UnauthorizedError) throw e;
+          return null;
+        }),
       ])
         .then(([data, energy, queue]) => {
           if (cancelled) return;
@@ -405,6 +408,15 @@ export default function ServicesPage() {
                     changeService(currentSite.id, service.id, {
                       neverAutoStop,
                     }),
+                  )
+                }
+                onMinLevel={(service, minLevel) =>
+                  run(
+                    () =>
+                      updateServiceSettings(currentSite.id, service.id, {
+                        minLevel,
+                      }),
+                    changeService(currentSite.id, service.id, { minLevel }),
                   )
                 }
                 onRelease={(service) => release(currentSite, service)}

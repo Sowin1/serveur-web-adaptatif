@@ -1,4 +1,4 @@
-import type { Service, Site } from '../_lib/types';
+import type { OperatingLevel, Service, Site } from '../_lib/types';
 import {
   Checkbox,
   describeQuarantine,
@@ -14,6 +14,14 @@ import {
 } from './ui';
 import type { SiteAction } from './ui';
 
+const MIN_LEVELS: { value: OperatingLevel; label: string }[] = [
+  { value: 0, label: 'Toujours' },
+  { value: 1, label: 'Survie' },
+  { value: 2, label: 'Économie' },
+  { value: 3, label: 'Normal' },
+  { value: 4, label: 'Abondance' },
+];
+
 export function SiteTab({
   site,
   disabled,
@@ -22,6 +30,7 @@ export function SiteTab({
   onSiteAction,
   onToggleRunning,
   onToggleNeverStop,
+  onMinLevel,
   onRelease,
   onQuarantineService,
   onQuarantineSite,
@@ -34,6 +43,7 @@ export function SiteTab({
   onSiteAction: (action: SiteAction) => void;
   onToggleRunning: (service: Service, running: boolean) => void;
   onToggleNeverStop: (service: Service, neverAutoStop: boolean) => void;
+  onMinLevel: (service: Service, minLevel: OperatingLevel) => void;
   onRelease: (service: Service) => void;
   onQuarantineService: (service: Service, reason: string) => void;
   onQuarantineSite: (reason: string) => void;
@@ -163,6 +173,26 @@ export function SiteTab({
                     >
                       Ne jamais arrêter automatiquement
                     </Checkbox>
+                    <label className="inline-flex items-center gap-2 text-sm text-neutral-600">
+                      Tourne à partir du mode
+                      <select
+                        value={service.minLevel}
+                        disabled={disabled}
+                        onChange={(e) =>
+                          onMinLevel(
+                            service,
+                            Number(e.target.value) as OperatingLevel,
+                          )
+                        }
+                        className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm text-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {MIN_LEVELS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
                 </div>
 
