@@ -3,12 +3,14 @@ import {
   Logger,
   OnApplicationBootstrap,
   OnApplicationShutdown,
+  Optional,
 } from '@nestjs/common';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { EnergyLevelService } from '../sites-status/energy-level.service.js';
 import { isAllowed } from '../engine/rules.js';
 import type { Level } from '../engine/rules.js';
+import { StorageService, type JsonValue } from '../storage/storage.service.js';
 
 /**
  * Tests only: put 0 here to simulate level 0.
@@ -49,14 +51,25 @@ export class StopService
   /**
    * @param energy Gives the level and the battery percentage
    */
-  constructor(private readonly energy: EnergyLevelService) {}
+  constructor(
+    private readonly energy: EnergyLevelService,
+    @Optional() private readonly storage: StorageService | null = null,
+  ) {
+    if (this.storage) {
+      const pages = this.storage.get(
+        'cachePages',
+        PAGES as unknown as JsonValue,
+      ) as unknown as typeof PAGES;
+      PAGES.splice(0, PAGES.length, ...pages);
+    }
+  }
 
   /**
    * Runs when the server starts: restores the saved cache, then checks the
    * level every 5 seconds. Does nothing while the battery has not been read yet.
    */
   onApplicationBootstrap() {
-    this.loadCache();
+    if (!this.storage) this.loadCache();
 
     this.timer = setInterval(() => {
       const level = FORCE_LEVEL ?? this.energy.getStatus().level;
@@ -99,6 +112,11 @@ export class StopService
    * Creates the folder if it does not exist.
    */
   saveCache() {
+    if (this.storage) {
+      this.storage.setNow('cachePages', PAGES as unknown as JsonValue);
+      this.logger.log(`Cache saved: ${PAGES.length} pages`);
+      return;
+    }
     mkdirSync(dirname(this.saveFile), { recursive: true });
     const content = {
       date: new Date().toISOString(),

@@ -1,6 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
-import * as fs from 'fs';
-import * as path from 'path';
+import {
+  Injectable,
+  Logger,
+  OnApplicationShutdown,
+  Optional,
+} from '@nestjs/common';
+import { StorageService, type JsonValue } from '../storage/storage.service.js';
 
 export interface SleepingServiceConfig {
   serviceName: string;
@@ -10,7 +14,7 @@ export interface SleepingServiceConfig {
 }
 
 @Injectable()
-export class SleepingService {
+export class SleepingService implements OnApplicationShutdown {
   private logger = new Logger(SleepingService.name);
   private services: SleepingServiceConfig[] = [
     {
@@ -26,10 +30,24 @@ export class SleepingService {
       status: 'active',
     },
   ];
+  private readonly timer: ReturnType<typeof setInterval>;
 
-  constructor() {
+  constructor(
+    @Optional() private readonly storage: StorageService | null = null,
+  ) {
+    if (this.storage) {
+      this.services = this.storage.get(
+        'sleepingServices',
+        this.services as unknown as JsonValue,
+      ) as unknown as SleepingServiceConfig[];
+    }
     // Vérification automatique toutes les minutes
-    setInterval(() => this.checkAndSleepServices(), 60 * 1000);
+    this.timer = setInterval(() => this.checkAndSleepServices(), 60 * 1000);
+    this.timer.unref();
+  }
+
+  onApplicationShutdown(): void {
+    clearInterval(this.timer);
   }
 
   // Enregistrer une activité et réveiller le service si besoin
@@ -39,6 +57,8 @@ export class SleepingService {
       service.lastAccessTime = Date.now();
       if (service.status === 'sleeping') {
         this.wakeUpService(serviceName);
+      } else {
+        this.persist();
       }
     }
   }
@@ -52,26 +72,7 @@ export class SleepingService {
         `Mise en veille du service : ${serviceName}. Les données sont préservées.`,
       );
 
-      // Sauvegarde de l'état sur disque pour garantir aucune suppression de données
-      const stateBackupPath = path.join(
-        process.cwd(),
-        `backups/${serviceName}-state.json`,
-      );
-      fs.mkdirSync(path.dirname(stateBackupPath), { recursive: true });
-
-      fs.writeFileSync(
-        stateBackupPath,
-        JSON.stringify(
-          {
-            serviceName,
-            status: 'sleeping',
-            savedAt: new Date().toISOString(),
-            dataPreserved: true, // Garantit qu'aucun fichier/donnée utilisateur n'est effacé
-          },
-          null,
-          2,
-        ),
-      );
+      this.persist();
     }
   }
 
@@ -85,16 +86,7 @@ export class SleepingService {
         `Réveil du service : ${serviceName}. Restauration des données...`,
       );
 
-      const stateBackupPath = path.join(
-        process.cwd(),
-        `backups/${serviceName}-state.json`,
-      );
-      if (fs.existsSync(stateBackupPath)) {
-        const savedState = JSON.parse(fs.readFileSync(stateBackupPath, 'utf8'));
-        this.logger.log(
-          `État restauré avec succès pour ${savedState.serviceName}, aucune donnée perdue.`,
-        );
-      }
+      this.persist();
     }
   }
 
@@ -113,6 +105,13 @@ export class SleepingService {
   }
 
   getServicesStatus(): SleepingServiceConfig[] {
-    return this.services;
+    return structuredClone(this.services);
+  }
+
+  private persist(): void {
+    this.storage?.setNow(
+      'sleepingServices',
+      this.services as unknown as JsonValue,
+    );
   }
 }

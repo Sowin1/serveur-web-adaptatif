@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { CalendarPeriod } from '../types/calendar-period.js';
+import { StorageService, type JsonValue } from '../storage/storage.service.js';
 
 @Injectable()
 export class CalendarPeriodService {
@@ -12,12 +13,27 @@ export class CalendarPeriodService {
     },
   ];
 
+  constructor(
+    @Optional() private readonly storage: StorageService | null = null,
+  ) {
+    if (this.storage) {
+      this.periods = this.storage.get(
+        'calendarPeriods',
+        this.periods as unknown as JsonValue,
+      ) as unknown as CalendarPeriod[];
+    }
+  }
+
   getPeriods(): CalendarPeriod[] {
-    return this.periods;
+    return structuredClone(this.periods);
   }
 
   updatePeriods(newPeriods: CalendarPeriod[]): void {
-    this.periods = newPeriods;
+    this.periods = structuredClone(newPeriods);
+    this.storage?.setNow(
+      'calendarPeriods',
+      this.periods as unknown as JsonValue,
+    );
   }
 
   getActivePeriodOverride(): number | null {
