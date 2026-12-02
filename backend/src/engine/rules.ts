@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync } from 'node:fs';
 
 export type Level = 0 | 1 | 2 | 3 | 4;
 
@@ -11,13 +11,13 @@ export type Action =
   | 'offline'
   | 'stop';
 
-/** 
- * Answer of the rules table for one level and one action. 
+/**
+ * Answer of the rules table for one level and one action.
  */
 export type Permission = 'yes' | 'no' | 'priority' | 'dropedLvlBatt';
 
-/** 
- * The whole rules table: one row per level, one column per action. 
+/**
+ * The whole rules table: one row per level, one column per action.
  */
 export type Rules = Record<Level, Record<Action, Permission>>;
 
@@ -105,13 +105,12 @@ export function setRules(next: Rules): void {
   rules = next;
 }
 
-
 /**
  * Tells if an action is allowed at given battery level.
- * 
+ *
  * @param level Current energy level (0 to 4)
- * @param action The action to check 
- * @param context Extra facts needed by priority and dropedLvlBatt rules 
+ * @param action The action to check
+ * @param context Extra facts needed by priority and dropedLvlBatt rules
  * @returns True if the action  is allowed
  */
 export function isAllowed(

@@ -7,10 +7,10 @@
  * - /innovant/energy/features: what the frontend may show
  */
 export const ESSENTIAL_ROUTES: string[] = [
-  '/innovant', 
-  '/innovant/sites/level', 
-  '/innovant/sites/level/refresh', 
-  '/innovant/emergency', 
+  '/innovant',
+  '/innovant/sites/level',
+  '/innovant/sites/level/refresh',
+  '/innovant/emergency',
   '/innovant/energy/features',
 ];
 

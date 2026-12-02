@@ -9,7 +9,7 @@ import { sortByPriorities } from './priorities.js';
 import { isAllowed } from './rules.js';
 
 /**
- * "regenerate" refreshes a page, "preGenerate" prepares it in advance. 
+ * "regenerate" refreshes a page, "preGenerate" prepares it in advance.
  */
 export type JobKind = 'regenerate' | 'preGenerate';
 
@@ -21,7 +21,7 @@ export type Job = { page: string; kind: JobKind };
 /**
  * One page every 10 seconds at most.
  */
-const RUN_EVERY_MS = 10000; 
+const RUN_EVERY_MS = 10000;
 
 /**
  * Look for pages to refresh every 5 minutes
@@ -46,7 +46,7 @@ export class RegenerationService
   /**
    * Does the real work for one page.
    * Only logs for now: replace it with the real call later.
-   * 
+   *
    * @param job The page and the kind of work to do
    */
   worker: (job: Job) => void | Promise<void> = (job) => {
@@ -83,7 +83,7 @@ export class RegenerationService
 
   /**
    * Ask the rules table if this kind of work is allowed right now
-   * 
+   *
    * @param kind The kind of work to check
    * @returns True if the work is allowed
    */
@@ -96,10 +96,10 @@ export class RegenerationService
 
   /**
    * Put a page in the waiting line. Returns false if it is refused
-   * 
-   * @param page The page name 
+   *
+   * @param page The page name
    * @param kind The kind of work (default : regenerate)
-   * @returns True if the job was added, false if it was refused 
+   * @returns True if the job was added, false if it was refused
    */
   add(page: string, kind: JobKind = 'regenerate'): boolean {
     if (!this.canRun(kind)) return false;
@@ -136,7 +136,7 @@ export class RegenerationService
    * Checks the rules again first, because the level may have dropped since the job was added:
    * a preGenerate job is then removed (its reason is gone),
    * a regenerate job stays and waits for the energy to come back.
-   * 
+   *
    * @returns "<kind> <page>" if a job was done, null otherwise
    */
   async runNext(): Promise<string | null> {
@@ -144,7 +144,7 @@ export class RegenerationService
 
     const job = this.queue[0];
     if (!job) return null;
-    
+
     if (!this.canRun(job.kind)) {
       if (job.kind === 'preGenerate') this.queue.shift();
       return null;

@@ -10,7 +10,6 @@ import { EnergyLevelService } from '../sites-status/energy-level.service.js';
 import { isAllowed } from '../engine/rules.js';
 import type { Level } from '../engine/rules.js';
 
-
 /**
  * Tests only: put 0 here to simulate level 0.
  * Keep null to use the real battery.
@@ -75,8 +74,8 @@ export class StopService
    * @param level The current energy level
    */
   checkLevel(level: Level) {
-    if (this.stopAsked) return; 
-    if (!isAllowed(level, 'stop')) return; 
+    if (this.stopAsked) return;
+    if (!isAllowed(level, 'stop')) return;
 
     this.stopAsked = true;
     this.logger.warn('Level 0: clean stop requested');

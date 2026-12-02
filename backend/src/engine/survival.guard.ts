@@ -13,7 +13,6 @@ import { isEssential } from './essential-routes.js';
  */
 const RETRY_AFTER_SECONDS = '60';
 
-
 /**
  * Protects the server in survival mode: at level 1 (or 0), only the essential
  * routes answer. All the others get a 503 (temporarily unavailable) with a
@@ -21,7 +20,6 @@ const RETRY_AFTER_SECONDS = '60';
  */
 @Injectable()
 export class SurvivalGuard implements CanActivate {
-
   /**
    * @param engine Gives the current energy level
    */

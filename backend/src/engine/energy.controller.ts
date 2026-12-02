@@ -10,7 +10,6 @@ import type { Service } from './priorities.js';
  */
 @Controller('energy')
 export class EnergyController {
-
   /**
    * @param engine Gives the current level and the services
    */

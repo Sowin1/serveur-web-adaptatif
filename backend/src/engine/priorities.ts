@@ -27,7 +27,7 @@ export const SERVICES: Service[] = [
 /**
  * Tells if a service of a given priority stays online at a level.
  * Priority 1 stays on until level 0; priority 4 only runs at level 4.
- * 
+ *
  * @param level Current level
  * @param priority Services priority
  * @returns True if the service is on and false if not
@@ -41,9 +41,9 @@ export function isOnline(level: Level, priority: Priority): boolean {
 
 /**
  * Highest priority first, then most visited first
- * 
+ *
  * @param services The services to sort
- * @returns A new sorted array 
+ * @returns A new sorted array
  */
 export function sortByPriorities(services: Service[]): Service[] {
   return [...services].sort((a, b) => {
@@ -54,10 +54,10 @@ export function sortByPriorities(services: Service[]): Service[] {
 
 /**
  * Cut services from the least important to the most important
- * 
+ *
  * @param services services to check
  * @param level new energy level
- * @returns one log line per service cut 
+ * @returns one log line per service cut
  */
 export function cutService(services: Service[], level: Level): string[] {
   const logs: string[] = [];
@@ -72,10 +72,10 @@ export function cutService(services: Service[], level: Level): string[] {
 
 /**
  * Restart only ONE service: the most important one that is offline and allowed at this level.
- * 
- * @param services services to check 
- * @param level current energy level 
- * @returns a log line, or null if nothing had to be restarted 
+ *
+ * @param services services to check
+ * @param level current energy level
+ * @returns a log line, or null if nothing had to be restarted
  */
 export function restartOne(services: Service[], level: Level): string | null {
   for (const s of sortByPriorities(services)) {

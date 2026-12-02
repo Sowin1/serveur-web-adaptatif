@@ -32,8 +32,8 @@ const SEARCH = {
 /**
  * Gives what the front end may display at a level.
  * heavyJobs, compressionMax and offline come from the rules table (`isAllowed`).
- * 
- * @param level Current energy level 
+ *
+ * @param level Current energy level
  * @returns The features available at this level
  */
 export function getFeatures(level: Level): Features {
@@ -52,10 +52,10 @@ export function getFeatures(level: Level): Features {
 /**
  * Lists the sites the browser may keep to work without network.
  * Only when the offline mode is allowed (level 4), most important first.
- * 
+ *
  * @param level Current energy level
- * @param services all services, only the online ones are kept 
- * @returns The site names, or an empty array if offline mode is not allowed 
+ * @param services all services, only the online ones are kept
+ * @returns The site names, or an empty array if offline mode is not allowed
  */
 export function getOfflinePages(level: Level, services: Service[]): string[] {
   if (!isAllowed(level, 'offline')) return [];
