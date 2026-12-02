@@ -39,7 +39,7 @@ export class CalendarPeriodService {
   }
 
   getActivePeriodOverride(): number | null {
-    this.logger.log("Get the activ period");
+    this.logger.log('Get the activ period');
     const today = new Date().toISOString().split('T')[0]; // "YYYY-MM-DD"
 
     const activePeriod = this.periods.find((period) => {

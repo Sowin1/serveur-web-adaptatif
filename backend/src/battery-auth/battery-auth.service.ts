@@ -13,7 +13,7 @@ export class BatteryAuthService {
   ) {}
 
   async validate(arg: string): Promise<boolean> {
-    this.logger.log("Verification of the battery authentification");
+    this.logger.log('Verification of the battery authentification');
     const expectedPass: string | undefined =
       this.configService.get<string>('AUTH_BATTERY_PASS');
     if (!expectedPass || !(await argon2.verify(expectedPass, arg))) {
@@ -23,7 +23,7 @@ export class BatteryAuthService {
   }
 
   async authenticate(): Promise<{ access_token: string }> {
-    this.logger.log("Authenticate the token of the battery");
+    this.logger.log('Authenticate the token of the battery');
     return {
       access_token: this.jwtService.sign({
         sub: 'battery-api',

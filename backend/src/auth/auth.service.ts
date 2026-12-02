@@ -12,11 +12,11 @@ export class AuthService {
 
   /**
    * Handle the login for admin
-   * @param password 
+   * @param password
    * @returns connected if login good
    */
   async login(password: string) {
-    this.logger.log("The user login");
+    this.logger.log('The user login');
     const adminPassword = this.configService.get<string>('ADMIN_PASSWORD');
 
     if (password !== adminPassword) {

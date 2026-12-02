@@ -2,12 +2,11 @@ const API_URL = '/api/monitoring-server';
 
 /**
  * Sends an HTTP GET request to the API with JWT authentication.
- * @param endpoint 
+ * @param endpoint
  * @param token JWT authentification
- * @returns 
+ * @returns
  */
 async function request<T>(endpoint: string, token: string): Promise<T> {
-
   const response = await fetch(`${API_URL}${endpoint}`, {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -24,7 +23,7 @@ async function request<T>(endpoint: string, token: string): Promise<T> {
 
 /**
  * Get CPU usage
- * @param token 
+ * @param token
  * @returns CPU usage
  */
 export function getCpuUsage(token: string) {
@@ -33,7 +32,7 @@ export function getCpuUsage(token: string) {
 
 /**
  * Get RAM usage
- * @param token 
+ * @param token
  * @returns RAM usage
  */
 export function getRamUsage(token: string) {
@@ -42,7 +41,7 @@ export function getRamUsage(token: string) {
 
 /**
  * Get all Processes
- * @param token 
+ * @param token
  * @returns all processes
  */
 export function getProcesses(token: string) {
@@ -51,7 +50,7 @@ export function getProcesses(token: string) {
 
 /**
  * Get nginx stats
- * @param token 
+ * @param token
  * @returns nginx stat
  */
 export function getNginxNetwork(token: string) {

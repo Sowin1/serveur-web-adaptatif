@@ -162,11 +162,11 @@ export default function Gestion() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-red-500">
-          Services en quarantaine
-        </CardTitle>
-        <CardDescription>
-          Services isolés ou placés en quarantaine.
-        </CardDescription>
+            Services en quarantaine
+          </CardTitle>
+          <CardDescription>
+            Services isolés ou placés en quarantaine.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 max-h-64 overflow-y-auto">
           {quarantine.map((service) => (
@@ -175,9 +175,7 @@ export default function Gestion() {
               className="flex items-center justify-between border-b pb-3 last:border-0"
             >
               <div className="space-y-1">
-                <p className="font-medium">
-                  {service.serviceName}
-                </p>
+                <p className="font-medium">{service.serviceName}</p>
                 <p className="text-sm text-muted-foreground">
                   Site : {service.siteName}
                 </p>

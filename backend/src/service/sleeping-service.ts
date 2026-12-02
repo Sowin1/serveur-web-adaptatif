@@ -52,7 +52,7 @@ export class SleepingService implements OnApplicationShutdown {
 
   // Record an activity and wake up the service if necessary
   recordActivity(serviceName: string) {
-    this.logger.log("Recording an activity");
+    this.logger.log('Recording an activity');
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service) {
       service.lastAccessTime = Date.now();
@@ -93,7 +93,7 @@ export class SleepingService implements OnApplicationShutdown {
 
   // Periodic inactivity check
   private checkAndSleepServices() {
-    this.logger.log("Verification in period of the activity");
+    this.logger.log('Verification in period of the activity');
     const now = Date.now();
     this.services.forEach((service) => {
       if (service.status === 'active') {

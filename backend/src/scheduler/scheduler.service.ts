@@ -34,7 +34,7 @@ export class SchedulerService {
   }
 
   isCurrentlyActive(): boolean {
-    this.logger.log("Verification of the activity of the schedule");
+    this.logger.log('Verification of the activity of the schedule');
     const now = new Date();
     const currentDay = now.getDay();
     const currentMinutes = now.getHours() * 60 + now.getMinutes();

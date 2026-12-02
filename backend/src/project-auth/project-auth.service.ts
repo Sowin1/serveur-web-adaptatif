@@ -13,7 +13,7 @@ export class ProjectAuthService {
   ) {}
 
   async validate(arg: string): Promise<boolean> {
-    this.logger.log("Authentification of the service");
+    this.logger.log('Authentification of the service');
     const expectedPass: string | undefined =
       this.configService.get<string>('AUTH_PROJECT_PASS');
     if (!expectedPass || !(await argon2.verify(expectedPass, arg))) {
@@ -23,7 +23,7 @@ export class ProjectAuthService {
   }
 
   async authenticate(): Promise<{ access_token: string }> {
-    this.logger.log("Authenticate the service s token");
+    this.logger.log('Authenticate the service s token');
     return {
       access_token: this.jwtService.sign({
         sub: 'project-api',

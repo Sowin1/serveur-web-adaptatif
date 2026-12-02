@@ -8,7 +8,7 @@ export interface LoginResponse {
  * Sends an HTTP GET request to the API with JWT authentication.
  * @param endpoint API
  * @param token JWT authentification
- * @returns 
+ * @returns
  */
 async function request<T>(endpoint: string, token: string): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
@@ -27,7 +27,7 @@ async function request<T>(endpoint: string, token: string): Promise<T> {
 
 /**
  * Login for the battery
- * @param password 
+ * @param password
  * @returns if you are connected or not
  */
 export async function login(password: string): Promise<string> {
@@ -51,7 +51,7 @@ export async function login(password: string): Promise<string> {
 
 /**
  * Get list of all batteries
- * @param token 
+ * @param token
  * @returns all batteries
  */
 export function getBatteries(token: string) {
@@ -61,7 +61,7 @@ export function getBatteries(token: string) {
 /**
  * Give all datas of a battery
  * @param id of the battery
- * @param token 
+ * @param token
  * @returns all datas about battery
  */
 export function getBattery(id: string, token: string) {
