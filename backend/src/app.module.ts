@@ -7,8 +7,6 @@ import { AppService } from './app.service.js';
 import { BatteryModule } from './battery/battery.module.js';
 import { BatteryAuthModule } from './battery-auth/battery-auth.module.js';
 import { MonitoringServerModule } from './monitoring-server/monitoring-server.module.js';
-<<<<<<< HEAD
-=======
 import { SitesStatusModule } from './sites-status/sites-status.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { EngineService } from './engine/engine.service.js';
@@ -18,7 +16,6 @@ import { SurvivalGuard } from './engine/survival.guard.js';
 import { DeferredJobs } from './engine/deferred-jobs.js';
 import { RegenerationService } from './engine/regeneration.service.js';
 import { EnergyController } from './engine/energy.controller.js';
->>>>>>> origin/adminPanel
 
 @Module({
   imports: [

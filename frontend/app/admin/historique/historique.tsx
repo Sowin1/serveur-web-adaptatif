@@ -399,7 +399,12 @@ export default function Historique() {
               />
             </div>
 
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <Select
+              value={typeFilter}
+              onValueChange={(value) => {
+                if (value !== null) setTypeFilter(value);
+              }}
+            >
               <SelectTrigger className="w-full md:w-48">
                 <SelectValue placeholder="Type d'événement" />
               </SelectTrigger>
@@ -410,7 +415,12 @@ export default function Historique() {
               </SelectContent>
             </Select>
 
-            <Select value={severityFilter} onValueChange={setSeverityFilter}>
+            <Select
+              value={severityFilter}
+              onValueChange={(value) => {
+                if (value !== null) setSeverityFilter(value);
+              }}
+            >
               <SelectTrigger className="w-full md:w-48">
                 <SelectValue placeholder="Gravité" />
               </SelectTrigger>

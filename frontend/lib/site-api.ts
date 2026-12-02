@@ -1,23 +1,13 @@
+import type {
+  QuarantinedService,
+  Service,
+  ServiceSettings,
+  Site,
+} from '@/app/dashboard/services/_lib/types';
+
 const API_URL = '/api/sites';
 
-export type ServiceStatus = 'active' | 'stopped' | 'error' | 'quarantine';
 export type ServiceControlAction = 'start' | 'stop' | 'restart';
-
-/** Information required to control a service from the admin interface. */
-export interface ManagedService {
-  id: string;
-  name: string;
-  status: ServiceStatus;
-  active: boolean;
-  quarantine: { cause: string } | null;
-}
-
-/** Site and services returned by the monitoring API. */
-export interface ManagedSite {
-  id: string;
-  name: string;
-  services: ManagedService[];
-}
 
 /**
  * Sends a request to the sites API and preserves backend error messages.
@@ -30,14 +20,8 @@ async function request<T>(
 ): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
     method,
-<<<<<<< HEAD
     headers:
       body === undefined ? undefined : { 'Content-Type': 'application/json' },
-=======
-    headers: {
-      'Content-Type': 'application/json',
-    },
->>>>>>> origin/adminPanel
     body: body !== undefined ? JSON.stringify(body) : undefined,
     cache: 'no-store',
   });
@@ -70,18 +54,9 @@ async function request<T>(
   return data as T;
 }
 
-<<<<<<< HEAD
-/** Fetches the sites and their services' current status. */
-export function getSitesStatus(): Promise<ManagedSite[]> {
-  return request<ManagedSite[]>('/status');
-=======
-/**
- * Get all sites and their informations
- * @returns all sites and their informations
- */
-export function getSitesStatus() {
-  return request('/status');
->>>>>>> origin/adminPanel
+/** Fetches the sites and their current service status. */
+export function getSitesStatus(): Promise<Site[]> {
+  return request<Site[]>('/status');
 }
 
 /**
@@ -104,13 +79,13 @@ export function refreshEnergyLevel() {
  * Get all sites and services in quarantine
  * @returns all sites and services in quarantine
  */
-export function getQuarantine() {
-  return request('/quarantine');
+export function getQuarantine(): Promise<QuarantinedService[]> {
+  return request<QuarantinedService[]>('/quarantine');
 }
 
 /**
  * Get a site and his stats
- * @param siteId 
+ * @param siteId
  * @returns a site and his stats
  */
 export function getSite(siteId: string) {
@@ -149,38 +124,17 @@ export function releaseSite(siteId: string) {
 
 /** Requests that the backend starts a specific service. */
 export function startService(siteId: string, serviceId: string) {
-<<<<<<< HEAD
-  return request<ManagedService>(
-    `/${siteId}/services/${serviceId}/start`,
-    'POST',
-  );
-=======
-  return request(`/${siteId}/services/${serviceId}/start`, 'POST');
->>>>>>> origin/adminPanel
+  return request<Service>(`/${siteId}/services/${serviceId}/start`, 'POST');
 }
 
 /** Requests that the backend stops a specific service. */
 export function stopService(siteId: string, serviceId: string) {
-<<<<<<< HEAD
-  return request<ManagedService>(
-    `/${siteId}/services/${serviceId}/stop`,
-    'POST',
-  );
-=======
-  return request(`/${siteId}/services/${serviceId}/stop`, 'POST');
->>>>>>> origin/adminPanel
+  return request<Service>(`/${siteId}/services/${serviceId}/stop`, 'POST');
 }
 
 /** Requests that the backend restarts a specific service. */
 export function restartService(siteId: string, serviceId: string) {
-<<<<<<< HEAD
-  return request<ManagedService>(
-    `/${siteId}/services/${serviceId}/restart`,
-    'POST',
-  );
-=======
-  return request(`/${siteId}/services/${serviceId}/restart`, 'POST');
->>>>>>> origin/adminPanel
+  return request<Service>(`/${siteId}/services/${serviceId}/restart`, 'POST');
 }
 
 // Put a service in quarantine
@@ -201,7 +155,11 @@ export function releaseService(siteId: string, serviceId: string) {
 export function updateServiceSettings(
   siteId: string,
   serviceId: string,
-  body: unknown,
-) {
-  return request(`/${siteId}/services/${serviceId}/settings`, 'POST', body);
+  body: ServiceSettings,
+): Promise<Service> {
+  return request<Service>(
+    `/${siteId}/services/${serviceId}/settings`,
+    'POST',
+    body,
+  );
 }

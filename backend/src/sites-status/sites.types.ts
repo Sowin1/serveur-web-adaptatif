@@ -1,3 +1,5 @@
+import type { ScheduleConfig } from '../types/schedules.js';
+
 /** State of a service. 'error' = failed less than MAX_FAILURES times. */
 export type ServiceStatus = 'active' | 'stopped' | 'error' | 'quarantine';
 
@@ -30,6 +32,7 @@ export interface Service {
   failures: number;
   minLevel: OperatingLevel;
   quarantine: QuarantineInfo | null;
+  schedule: ScheduleConfig;
 }
 
 /** A feature of a site (images, videos...), enabled from minLevel. */
@@ -113,4 +116,5 @@ export interface ServiceSettings {
   priority?: boolean;
   neverAutoStop?: boolean;
   minLevel?: OperatingLevel;
+  schedule?: ScheduleConfig;
 }

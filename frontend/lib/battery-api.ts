@@ -4,15 +4,12 @@ export interface LoginResponse {
   access_token: string;
 }
 
-<<<<<<< HEAD
-=======
 /**
  * Sends an HTTP GET request to the API with JWT authentication.
  * @param endpoint API
  * @param token JWT authentification
  * @returns 
  */
->>>>>>> origin/adminPanel
 async function request<T>(endpoint: string, token: string): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
     headers: {
