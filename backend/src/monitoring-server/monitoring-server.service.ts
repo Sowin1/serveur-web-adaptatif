@@ -162,21 +162,32 @@ export class MonitoringServerService {
 
   nginxStats(): NginxReturn[] {
     const logs = this._getNginxLogs();
-    const logsLines = logs.split('\n');
+    const logsLines = logs.split('\n').filter((line) => line.trim() !== '');
 
-    return logsLines.map((line: any): NginxReturn => {
+    const statsMap = new Map<
+      string,
+      { status: number; received: number; sent: number }
+    >();
+
+    for (const line of logsLines) {
       const service = JSON.parse(line) as NginxRawLogLine;
-      const { site, status, received, sent } = service; // time and time also available but not use
+      const { site, status, received, sent } = service;
 
-      const receivedToGo = received / (1024 * 1024 * 1024);
-      const sentToGo = sent / (1024 * 1024 * 1024);
+      if (!statsMap.has(site)) {
+        statsMap.set(site, { status, received: 0, sent: 0 });
+      }
 
-      return {
-        website: site,
-        status: status,
-        go_received: Number(receivedToGo.toFixed(6)),
-        go_sent: Number(sentToGo.toFixed(6)),
-      };
-    });
+      const current = statsMap.get(site)!;
+      current.received += received;
+      current.sent += sent;
+      current.status = status;
+    }
+
+    return Array.from(statsMap.entries()).map(([site, data]) => ({
+      website: site,
+      status: data.status,
+      go_received: Number((data.received / (1024 * 1024 * 1024)).toFixed(6)),
+      go_sent: Number((data.sent / (1024 * 1024 * 1024)).toFixed(6)),
+    }));
   }
 }

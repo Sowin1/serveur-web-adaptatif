@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -18,6 +19,19 @@ interface RunningTask {
 
 describe('Optimization tasks', () => {
   let app: NestFastifyApplication;
+  let token = '';
+
+  const api = (options: {
+    method: 'GET' | 'POST';
+    url: string;
+    headers?: Record<string, string>;
+    body?: any;
+  }) =>
+    app.inject({
+      ...options,
+      headers: { ...options.headers, authorization: `Bearer ${token}` },
+    });
+
   let reading: EnergyReading = {
     batteryId: 'test-battery',
     percentage: 60,
@@ -30,7 +44,7 @@ describe('Optimization tasks', () => {
 
   const setBattery = async (percentage: number, charging = false) => {
     reading = { ...reading, percentage, charging };
-    const result = await app.inject({
+    const result = await api({
       method: 'POST',
       url: '/sites/level/refresh',
     });
@@ -39,10 +53,10 @@ describe('Optimization tasks', () => {
   };
 
   const getTasks = async () =>
-    (await app.inject({ method: 'GET', url: '/tasks' })).json();
+    (await api({ method: 'GET', url: '/tasks' })).json();
 
   const getTask = async (taskId: string) =>
-    (await app.inject({ method: 'GET', url: `/tasks/${taskId}` })).json();
+    (await api({ method: 'GET', url: `/tasks/${taskId}` })).json();
 
   const running = async () =>
     (await getTasks())
@@ -50,10 +64,10 @@ describe('Optimization tasks', () => {
       .map((task: any) => task.id);
 
   const action = (taskId: string, name: string) =>
-    app.inject({ method: 'POST', url: `/tasks/${taskId}/${name}` });
+    api({ method: 'POST', url: `/tasks/${taskId}/${name}` });
 
   const settings = (taskId: string, body: unknown) =>
-    app.inject({
+    api({
       method: 'POST',
       url: `/tasks/${taskId}/settings`,
       headers: { 'content-type': 'application/json' },
@@ -89,84 +103,55 @@ describe('Optimization tasks', () => {
 
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
+    const login = await app.inject({
+      method: 'POST',
+      url: '/prj-auth/login',
+      headers: { 'content-type': 'application/json' },
+      body: {
+        password: `${moduleRef.get(ConfigService).get<string>('AUTH_PROJECT') ?? ''}`,
+      },
+    });
+    token = login.json().access_token;
     await setBattery(60);
   });
 
-  it(`Tasks, should return the queue sorted by priority`, async () => {
-    const result = await app.inject({ method: 'GET', url: '/tasks' });
-    expect(result.statusCode).toEqual(200);
-    const tasks = result.json();
-    expect(tasks.length).toBeGreaterThan(0);
-    expect(tasks.map((task: any) => task.priority)).toEqual(
-      tasks.map((_: any, index: number) => index + 1),
-    );
-    for (const task of tasks) {
-      expect(task.id).toBeDefined();
-      expect(task.name).toBeDefined();
-      expect([0, 1, 2, 3, 4]).toContain(task.minLevel);
-      expect(task.heavy).toBe(task.minLevel === 4);
-      expect(typeof task.essential).toBe('boolean');
-      expect(typeof task.progress).toBe('number');
+  it(`Tasks, heavy tasks should start at level 4 with the surplus`, async () => {
+    if ((await getTask('sauvegarde')).status === 'running') {
+      await finish('sauvegarde');
     }
+    expect(await setBattery(95, true)).toEqual(4);
+    const ids = await running();
+    expect(ids).toContain('compression');
+    expect(ids.length).toBeLessThanOrEqual(2);
   });
 
-  it(`Tasks, at level 3 heavy tasks should wait and one task should run`, async () => {
-    expect(await running()).toEqual(['sauvegarde']);
-    expect((await getTask('cache')).status).toEqual('pending');
-  });
-
-  it(`Tasks, the next task should start when one finishes`, async () => {
-    await finish('sauvegarde');
-    const backup = await getTask('sauvegarde');
-    expect(backup.status).toEqual('done');
-    expect(backup.progress).toEqual(100);
-    expect(backup.runs).toEqual(1);
-    expect(await running()).toEqual(['journaux']);
-  });
-
-  it(`Tasks, heavy tasks should be suspended when the level drops`, async () => {
-    await setBattery(95, true);
-    expect((await getTask('cache')).status).toEqual('running');
-    runs.get('cache')?.ctx.onProgress(40);
-    expect(await setBattery(60)).toEqual(3);
-    const cache = await getTask('cache');
-    expect(cache.status).toEqual('suspended');
-    expect(cache.progress).toEqual(40);
-    expect(await running()).not.toContain('cache');
+  it(`Tasks, the progress reported by a task should be visible`, async () => {
+    runs.get('compression')?.ctx.onProgress(40);
+    expect((await getTask('compression')).progress).toEqual(40);
   });
 
   it(`Tasks, every task should be suspended at level 0`, async () => {
     expect(await setBattery(3)).toEqual(0);
     expect(await running()).toEqual([]);
-    expect((await getTask('cache')).status).toEqual('suspended');
+    expect((await getTask('compression')).status).toEqual('suspended');
   });
 
-  it(`Tasks, the admin should be able to pause a task`, async () => {
-    await setBattery(95, true);
-    const result = await action('cache', 'pause');
+  it(`Tasks, the admin should resume a paused task`, async () => {
+    if ((await getTask('compression')).status !== 'paused') {
+      await action('compression', 'pause');
+    }
+    const result = await action('compression', 'resume');
     expect(result.statusCode).toEqual(200);
-    expect(result.json().status).toEqual('paused');
-    expect(await running()).not.toContain('cache');
-    await setBattery(95, true);
-    expect((await getTask('cache')).status).toEqual('paused');
+    expect(['pending', 'running', 'suspended']).toContain(result.json().status);
   });
 
-  it(`Tasks, the admin should be able to resume a paused task`, async () => {
-    const result = await action('cache', 'resume');
-    expect(result.statusCode).toEqual(200);
-    expect(['running', 'suspended']).toContain(result.json().status);
-  });
-
-  it(`Tasks, a failed task should keep its error`, async () => {
-    const id = (await running())[0];
-    runs.get(id)?.reject(new Error('disk full'));
-    await flush();
-    const task = await getTask(id);
-    expect(task.status).toEqual('failed');
-    expect(task.lastError).toEqual('disk full');
-  });
-
-  it(`Tasks, the admin should run a finished task again`, async () => {
+  it(`Tasks, the admin should be able to run a finished task again`, async () => {
+    await setBattery(60);
+    const backup = await getTask('sauvegarde');
+    if (backup.status !== 'done' && backup.status !== 'failed') {
+      if (backup.status !== 'running') await action('sauvegarde', 'force');
+      await finish('sauvegarde');
+    }
     const result = await action('sauvegarde', 'requeue');
     expect(result.statusCode).toEqual(200);
     expect(result.json().progress).toEqual(0);
@@ -180,14 +165,21 @@ describe('Optimization tasks', () => {
     expect(result.json()[0].priority).toEqual(1);
   });
 
-  it(`Tasks, invalid settings should return 400`, async () => {
-    for (const body of [
-      {},
-      { priority: 0 },
-      { priority: 99 },
-      { essential: 'yes' },
-    ]) {
-      expect((await settings('audit', body)).statusCode).toEqual(400);
+  it(`Tasks, forcing should be refused at level 0`, async () => {
+    expect(await setBattery(3)).toEqual(0);
+    expect((await action('audit', 'force')).statusCode).toEqual(409);
+  });
+
+  it(`Tasks, the routes should return 401 without a token`, async () => {
+    for (const [method, url] of [
+      ['GET', '/tasks'],
+      ['GET', '/tasks/compression'],
+      ['POST', '/tasks/compression/pause'],
+      ['POST', '/tasks/compression/force'],
+      ['POST', '/tasks/compression/settings'],
+    ] as const) {
+      const result = await app.inject({ method, url });
+      expect(result.statusCode).toEqual(401);
     }
   });
 

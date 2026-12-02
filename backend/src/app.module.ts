@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { AppService } from './app.service.js';
 import { BatteryModule } from './battery/battery.module.js';
 import { BatteryAuthModule } from './battery-auth/battery-auth.module.js';
+import { MonitoringServerModule } from './monitoring-server/monitoring-server.module.js';
 import { SitesStatusModule } from './sites-status/sites-status.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { EngineService } from './engine/engine.service.js';
@@ -26,6 +27,7 @@ import { EnergyController } from './engine/energy.controller.js';
     HttpModule,
     BatteryModule,
     BatteryAuthModule,
+    MonitoringServerModule,
     SitesStatusModule,
     StorageModule,
   ],

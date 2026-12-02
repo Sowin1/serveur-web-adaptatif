@@ -204,3 +204,7 @@ nbdist/
 nbactions.xml
 nb-configuration.xml
 .nb-gradle/
+
+backend/error-tracker.json
+backend/restart-tracker.json
+frontend/next-env.d.ts

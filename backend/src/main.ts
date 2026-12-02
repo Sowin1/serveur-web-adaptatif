@@ -11,6 +11,7 @@ import { setupAuthSwagger } from './swagger/auth.swagger.js';
 import { setupBatterySwagger } from './swagger/battery.swagger.js';
 import { setupSiteStatusSwagger } from './swagger/sites-status.swagger.js';
 import { setupHealthSwagger } from './swagger/health.swagger.js';
+import { ConsoleLogger } from '@nestjs/common';
 
 interface ServerConfig {
   allowAutoRestart: boolean;
@@ -154,6 +155,14 @@ async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter(),
+    {
+      logger: new ConsoleLogger({
+        prefix: 'INV: ',
+        json: true,
+        logLevels: ['verbose'],
+        redact: ['password', 'authorization', 'jwt'],
+      }),
+    },
   );
 
   app.setGlobalPrefix('innovant');

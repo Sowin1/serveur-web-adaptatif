@@ -11,7 +11,6 @@ export class ManualOverrideService {
     reason: '',
   };
 
-  // Activer le mode exceptionnel
   setOverride(
     isOverridden: boolean,
     forcedMode: number,
@@ -31,7 +30,7 @@ export class ManualOverrideService {
     );
   }
 
-  // Récupérer l'état actuel (avec vérification automatique de l'expiration)
+  // Retrieve the current state (with automatic expiration check)
   getOverrideStatus(): ManualOverrideConfig {
     if (this.overrideState.isOverridden && this.overrideState.expiresAt) {
       if (Date.now() > this.overrideState.expiresAt) {

@@ -10,6 +10,8 @@ if (existsSync(envPath)) {
   loadEnvFile(envPath);
 }
 
+process.env.JWT_SECRET_PROJECT ??= 'e2e-project-secret';
+
 export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
