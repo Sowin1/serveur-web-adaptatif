@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { getSitesStatus, updateServiceSettings, startService, stopService, restartService, quarantineSite } from "@/lib/site-api";
+import { getSitesStatus, updateServiceSettings, startService, stopService, restartService, quarantineSite, addHistory } from "@/lib/site-api";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +33,8 @@ export default function Configuration() {
   async function changePriority( siteId: string, serviceId: string, minLevel: number) {
     try {
       const result = await updateServiceSettings(siteId,serviceId,{minLevel});
+      const priorities: Record<number, string> = {0: 'Très basse', 1: 'Basse', 2: 'Normale', 3: 'Haute'};
+      await addHistory(`La priorité du service ${serviceId} sur le site ${siteId} a été modifiée : ${priorities[minLevel] ?? minLevel}.`,);
       await loadData();
     } catch (error) {
       console.error("Erreur lors du changement de minLevel :", error);
@@ -54,7 +56,10 @@ export default function Configuration() {
       } else {
         await restartService(siteId, serviceId);
       }
-      await loadData();
+
+    const messages = {start: "a été démarré", stop: "a été arrêté",restart: "a été redémarré"};
+    await addHistory(`Le service ${serviceId} du site ${siteId} ${messages[action]}.`);
+    await loadData();
     } catch (error) {
       console.error("Erreur lors de l'action sur le service :", error);
     } finally {
@@ -69,6 +74,7 @@ export default function Configuration() {
     try {
       setCurrentAction(siteId);
       await quarantineSite(siteId, {});
+      await addHistory(`Le site ${siteId} a été mis en quarantaine.`);
       await loadData();
     } catch (error) {
       console.error("Erreur lors de la mise en quarantaine :", error);

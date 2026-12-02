@@ -19,6 +19,15 @@ async function request<T>(endpoint: string, method: string = 'GET', body?: unkno
   return response.json();
 }
 
+
+export function getHistory() {
+  return request('/history');
+}
+
+export function addHistory(message: string) {
+  return request('/history', 'POST', { message });
+}
+
 /**
  * Get all sites and their informations
  * @returns all sites and their informations
@@ -106,11 +115,7 @@ export function restartService(siteId: string, serviceId: string) {
 }
 
 // Put a service in quarantine
-export function quarantineService(
-  siteId: string,
-  serviceId: string,
-  body: unknown,
-) {
+export function quarantineService(siteId: string, serviceId: string, body: unknown) {
   return request(`/${siteId}/services/${serviceId}/quarantine`, 'POST', body);
 }
 
@@ -120,10 +125,7 @@ export function releaseService(siteId: string, serviceId: string) {
 }
 
 // Modifie the parameter of a service
-export function updateServiceSettings(
-  siteId: string,
-  serviceId: string,
-  body: { minLevel: number },
-) {
+export function updateServiceSettings(siteId: string, serviceId: string, body: { minLevel: number }) {
   return request(`/${siteId}/services/${serviceId}/settings`, 'POST', body);
 }
+

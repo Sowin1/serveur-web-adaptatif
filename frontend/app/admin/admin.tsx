@@ -2,32 +2,13 @@
 
 import { useEffect, useState } from 'react';
 
-import { login, getBattery } from '@/lib/battery-api';
+import { login, getBattery, getBatteries } from '@/lib/battery-api';
 import { getEnergyLevel, getSitesStatus, getQuarantine } from '@/lib/site-api';
-import {
-  getCpuUsage,
-  getRamUsage,
-  getProcesses,
-  getNginxNetwork,
-} from '@/lib/monitoring-server-api';
+import { getCpuUsage, getRamUsage, getProcesses, getNginxNetwork } from '@/lib/monitoring-server-api';
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader,CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import {
-  Battery,
-  Zap,
-  Activity,
-  Cpu,
-  MemoryStick,
-  Server,
-  Network,
-} from 'lucide-react';
+import { Battery, Zap, Activity, Cpu, MemoryStick, Server,Network } from 'lucide-react';
 
 export default function Admin() {
   // For the battery
@@ -49,17 +30,12 @@ export default function Admin() {
 
         // Get all data
         const results = await Promise.allSettled([
-          getBattery('ee9dfd86-efc2-4362-8948-6ab381366d54', token),
+          getBattery('913dac78-9e4a-4990-a613-e11c8696cf4d', token), //"913dac78-9e4a-4990-a613-e11c8696cf4d" "ee9dfd86-efc2-4362-8948-6ab381366d54"
           getEnergyLevel(),
           getCpuUsage(token),
           getRamUsage(token),
           getProcesses(token),
           getNginxNetwork(token),
-          getSitesStatus(),
-          getQuarantine(),
-          //quarantineService("portail","accueil",""),
-          //arantineService("portail","energie",""),
-          //arantineService("blog","articles",""),
         ]);
 
         // Battery
