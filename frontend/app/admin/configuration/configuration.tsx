@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 
 import {
   Card,
@@ -8,19 +8,19 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from '@/components/ui/card';
 
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
 
 import {
   Play,
@@ -33,22 +33,22 @@ import {
   Save,
   Server,
   RefreshCw,
-} from "lucide-react";
+} from 'lucide-react';
 import {
   getSitesStatus,
   restartService,
   startService,
   stopService,
-} from "@/lib/site-api";
+} from '@/lib/site-api';
 import type {
   ManagedService,
   ManagedSite,
   ServiceControlAction,
-} from "@/lib/site-api";
+} from '@/lib/site-api';
 
-type Priority = "Critique" | "Haute" | "Normale";
+type Priority = 'Critique' | 'Haute' | 'Normale';
 
-type ServiceStatus = "running" | "stopped";
+type ServiceStatus = 'running' | 'stopped';
 
 interface Service {
   id: number;
@@ -63,13 +63,13 @@ interface Service {
 }
 
 const weekDays = [
-  "Lundi",
-  "Mardi",
-  "Mercredi",
-  "Jeudi",
-  "Vendredi",
-  "Samedi",
-  "Dimanche",
+  'Lundi',
+  'Mardi',
+  'Mercredi',
+  'Jeudi',
+  'Vendredi',
+  'Samedi',
+  'Dimanche',
 ];
 
 export default function Configuration() {
@@ -86,7 +86,9 @@ export default function Configuration() {
       setManagedSites(await getSitesStatus());
     } catch (error) {
       setServicesError(
-        error instanceof Error ? error.message : "Impossible de charger les services."
+        error instanceof Error
+          ? error.message
+          : 'Impossible de charger les services.',
       );
     } finally {
       setServicesLoading(false);
@@ -104,7 +106,7 @@ export default function Configuration() {
           setServicesError(
             error instanceof Error
               ? error.message
-              : "Impossible de charger les services."
+              : 'Impossible de charger les services.',
           );
         }
       })
@@ -121,16 +123,16 @@ export default function Configuration() {
   async function controlManagedService(
     site: ManagedSite,
     service: ManagedService,
-    action: ServiceControlAction
+    action: ServiceControlAction,
   ) {
     const key = `${site.id}/${service.id}`;
     setPendingService(key);
     setServicesError(null);
     try {
       const updatedService =
-        action === "start"
+        action === 'start'
           ? await startService(site.id, service.id)
-          : action === "stop"
+          : action === 'stop'
             ? await stopService(site.id, service.id)
             : await restartService(site.id, service.id);
 
@@ -142,15 +144,17 @@ export default function Configuration() {
                 services: currentSite.services.map((currentService) =>
                   currentService.id === service.id
                     ? updatedService
-                    : currentService
+                    : currentService,
                 ),
               }
-            : currentSite
-        )
+            : currentSite,
+        ),
       );
     } catch (error) {
       setServicesError(
-        error instanceof Error ? error.message : "L’action sur le service a échoué."
+        error instanceof Error
+          ? error.message
+          : 'L’action sur le service a échoué.',
       );
     } finally {
       setPendingService(null);
@@ -160,44 +164,44 @@ export default function Configuration() {
   const [services, setServices] = useState<Service[]>([
     {
       id: 1,
-      name: "Nginx",
-      description: "Serveur web et reverse proxy",
-      status: "running",
-      priority: "Critique",
+      name: 'Nginx',
+      description: 'Serveur web et reverse proxy',
+      status: 'running',
+      priority: 'Critique',
       scheduleEnabled: false,
-      startTime: "08:00",
-      endTime: "22:00",
+      startTime: '08:00',
+      endTime: '22:00',
       days: [...weekDays],
     },
     {
       id: 2,
-      name: "Node.js",
+      name: 'Node.js',
       description: "Environnement d'exécution JavaScript",
-      status: "running",
-      priority: "Haute",
+      status: 'running',
+      priority: 'Haute',
       scheduleEnabled: true,
-      startTime: "09:00",
-      endTime: "18:00",
-      days: ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"],
+      startTime: '09:00',
+      endTime: '18:00',
+      days: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'],
     },
     {
       id: 3,
-      name: "PostgreSQL",
-      description: "Base de données relationnelle",
-      status: "stopped",
-      priority: "Normale",
+      name: 'PostgreSQL',
+      description: 'Base de données relationnelle',
+      status: 'stopped',
+      priority: 'Normale',
       scheduleEnabled: true,
-      startTime: "10:00",
-      endTime: "20:00",
-      days: ["Samedi", "Dimanche"],
+      startTime: '10:00',
+      endTime: '20:00',
+      days: ['Samedi', 'Dimanche'],
     },
   ]);
 
   function updateService(id: number, updates: Partial<Service>) {
     setServices((previous) =>
       previous.map((service) =>
-        service.id === id ? { ...service, ...updates } : service
-      )
+        service.id === id ? { ...service, ...updates } : service,
+      ),
     );
   }
 
@@ -213,7 +217,7 @@ export default function Configuration() {
   }
 
   function saveConfiguration(service: Service) {
-    console.log("Configuration à envoyer au backend :", service);
+    console.log('Configuration à envoyer au backend :', service);
 
     // À remplacer par ton appel API :
     // updateServiceSettings(...)
@@ -221,9 +225,9 @@ export default function Configuration() {
 
   function getPriorityBadge(priority: Priority) {
     switch (priority) {
-      case "Critique":
+      case 'Critique':
         return <Badge variant="destructive">Critique</Badge>;
-      case "Haute":
+      case 'Haute':
         return <Badge className="bg-orange-500">Haute</Badge>;
       default:
         return <Badge variant="secondary">Normale</Badge>;
@@ -232,14 +236,12 @@ export default function Configuration() {
 
   return (
     <div className="space-y-6 p-6">
-
       {/* En-tête */}
       <div>
-        <h1 className="text-3xl font-bold">
-          Configuration et contrôle
-        </h1>
+        <h1 className="text-3xl font-bold">Configuration et contrôle</h1>
         <p className="text-muted-foreground mt-1">
-          Gérez les services, leurs priorités et leurs horaires de fonctionnement.
+          Gérez les services, leurs priorités et leurs horaires de
+          fonctionnement.
         </p>
       </div>
 
@@ -252,7 +254,10 @@ export default function Configuration() {
                 Services configurés
               </p>
               <p className="text-3xl font-bold">
-                {managedSites.reduce((count, site) => count + site.services.length, 0)}
+                {managedSites.reduce(
+                  (count, site) => count + site.services.length,
+                  0,
+                )}
               </p>
             </div>
             <Server className="h-8 w-8 text-muted-foreground" />
@@ -262,14 +267,13 @@ export default function Configuration() {
         <Card>
           <CardContent className="flex items-center justify-between p-6">
             <div>
-              <p className="text-sm text-muted-foreground">
-                Services actifs
-              </p>
+              <p className="text-sm text-muted-foreground">Services actifs</p>
               <p className="text-3xl font-bold">
                 {managedSites.reduce(
                   (count, site) =>
-                    count + site.services.filter((service) => service.active).length,
-                  0
+                    count +
+                    site.services.filter((service) => service.active).length,
+                  0,
                 )}
               </p>
             </div>
@@ -338,13 +342,13 @@ export default function Configuration() {
                 const key = `${site.id}/${service.id}`;
                 const isPending = pendingService === key;
                 const statusLabel =
-                  service.status === "active"
-                    ? "En marche"
-                    : service.status === "stopped"
-                      ? "Arrêté"
-                      : service.status === "quarantine"
-                        ? "En quarantaine"
-                        : "En erreur";
+                  service.status === 'active'
+                    ? 'En marche'
+                    : service.status === 'stopped'
+                      ? 'Arrêté'
+                      : service.status === 'quarantine'
+                        ? 'En quarantaine'
+                        : 'En erreur';
 
                 return (
                   <div
@@ -364,12 +368,12 @@ export default function Configuration() {
                         size="sm"
                         variant="outline"
                         onClick={() =>
-                          void controlManagedService(site, service, "start")
+                          void controlManagedService(site, service, 'start')
                         }
                         disabled={
                           pendingService !== null ||
                           service.active ||
-                          service.status === "quarantine"
+                          service.status === 'quarantine'
                         }
                       >
                         <Play className="mr-2 h-4 w-4" />
@@ -380,7 +384,7 @@ export default function Configuration() {
                         size="sm"
                         variant="outline"
                         onClick={() =>
-                          void controlManagedService(site, service, "stop")
+                          void controlManagedService(site, service, 'stop')
                         }
                         disabled={pendingService !== null || !service.active}
                       >
@@ -392,7 +396,7 @@ export default function Configuration() {
                         size="sm"
                         variant="outline"
                         onClick={() =>
-                          void controlManagedService(site, service, "restart")
+                          void controlManagedService(site, service, 'restart')
                         }
                         disabled={pendingService !== null}
                       >
@@ -407,7 +411,7 @@ export default function Configuration() {
                     </div>
                   </div>
                 );
-              })
+              }),
             )
           )}
         </CardContent>
@@ -421,7 +425,8 @@ export default function Configuration() {
             Gestion des priorités
           </CardTitle>
           <CardDescription>
-            Définissez l&apos;importance de chaque service pour la gestion énergétique.
+            Définissez l&apos;importance de chaque service pour la gestion
+            énergétique.
           </CardDescription>
         </CardHeader>
 
@@ -470,7 +475,8 @@ export default function Configuration() {
             Plages horaires et calendriers
           </CardTitle>
           <CardDescription>
-            Définissez les périodes pendant lesquelles chaque service doit fonctionner.
+            Définissez les périodes pendant lesquelles chaque service doit
+            fonctionner.
           </CardDescription>
         </CardHeader>
 
@@ -548,7 +554,7 @@ export default function Configuration() {
                             key={day}
                             type="button"
                             size="sm"
-                            variant={selected ? "default" : "outline"}
+                            variant={selected ? 'default' : 'outline'}
                             onClick={() => toggleDay(service.id, day)}
                           >
                             {day}
@@ -561,10 +567,7 @@ export default function Configuration() {
               )}
 
               <div className="flex justify-end border-t pt-3">
-                <Button
-                  onClick={() => saveConfiguration(service)}
-                  size="sm"
-                >
+                <Button onClick={() => saveConfiguration(service)} size="sm">
                   <Save className="mr-2 h-4 w-4" />
                   Enregistrer
                 </Button>
@@ -573,7 +576,6 @@ export default function Configuration() {
           ))}
         </CardContent>
       </Card>
-
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { MonitoringServerController } from './monitoring-server.controller.js';
 import { ProjectAuthModule } from '../project-auth/project-auth.module.js';
 
 @Module({
-  imports: [HttpModule,ProjectAuthModule],
+  imports: [HttpModule, ProjectAuthModule],
   controllers: [MonitoringServerController],
   providers: [MonitoringServerService],
 })

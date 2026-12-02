@@ -9,7 +9,6 @@ import { BatteryAuthModule } from './battery-auth/battery-auth.module.js';
 import { SitesStatusModule } from './sites-status/sites-status.module.js';
 import { MonitoringServerModule } from './monitoring-server/monitoring-server.module.js';
 
-
 @Module({
   imports: [
     ConfigModule.forRoot({
