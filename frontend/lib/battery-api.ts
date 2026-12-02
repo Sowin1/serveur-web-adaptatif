@@ -1,18 +1,15 @@
-const API_URL = "/api/battery";
+const API_URL = '/api/battery';
 
 export interface LoginResponse {
   access_token: string;
 }
 
-async function request<T>(
-  endpoint: string,
-  token: string
-): Promise<T> {
+async function request<T>(endpoint: string, token: string): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
-    cache: "no-store",
+    cache: 'no-store',
   });
 
   if (!response.ok) {
@@ -25,12 +22,12 @@ async function request<T>(
 // login
 export async function login(password: string): Promise<string> {
   const response = await fetch(`${API_URL}/login`, {
-    method: "POST",
+    method: 'POST',
     headers: {
-      "Content-Type": "application/json",
+      'Content-Type': 'application/json',
     },
     body: JSON.stringify({ password }),
-    cache: "no-store",
+    cache: 'no-store',
   });
 
   if (!response.ok) {
@@ -44,7 +41,7 @@ export async function login(password: string): Promise<string> {
 
 // List of batteries
 export function getBatteries(token: string) {
-  return request("/list", token);
+  return request('/list', token);
 }
 
 // Data for a battery

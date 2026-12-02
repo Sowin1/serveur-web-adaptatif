@@ -8,8 +8,6 @@ import { BatteryModule } from './battery/battery.module.js';
 import { BatteryAuthModule } from './battery-auth/battery-auth.module.js';
 import { MonitoringServerModule } from './monitoring-server/monitoring-server.module.js';
 import { SitesStatusModule } from './sites-status/sites-status.module.js';
-import { MonitoringServerModule } from './monitoring-server/monitoring-server.module.js';
-
 
 @Module({
   imports: [
