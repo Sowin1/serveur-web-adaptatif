@@ -3,10 +3,12 @@ import {
   Logger,
   OnApplicationBootstrap,
   OnApplicationShutdown,
+  Optional,
 } from '@nestjs/common';
 import { EngineService } from './engine.service.js';
 import { sortByPriorities } from './priorities.js';
 import { isAllowed } from './rules.js';
+import { StorageService, type JsonValue } from '../storage/storage.service.js';
 
 /**
  * "regenerate" refreshes a page, "preGenerate" prepares it in advance.
@@ -56,7 +58,17 @@ export class RegenerationService
   /**
    * @param engine Gives the current level, the services and the battery drop
    */
-  constructor(private readonly engine: EngineService) {}
+  constructor(
+    private readonly engine: EngineService,
+    @Optional() private readonly storage: StorageService | null = null,
+  ) {
+    if (this.storage) {
+      this.queue = this.storage.get(
+        'regenerationQueue',
+        this.queue as unknown as JsonValue,
+      ) as unknown as Job[];
+    }
+  }
 
   /**
    * Starts the two timers (run and refresh)
@@ -107,6 +119,7 @@ export class RegenerationService
       return false;
     }
     this.queue.push({ page, kind });
+    this.persist();
     return true;
   }
 
@@ -147,11 +160,13 @@ export class RegenerationService
 
     if (!this.canRun(job.kind)) {
       if (job.kind === 'preGenerate') this.queue.shift();
+      this.persist();
       return null;
     }
 
     this.busy = true;
     this.queue.shift();
+    this.persist();
     try {
       await this.worker(job);
       return `${job.kind} ${job.page}`;
@@ -160,6 +175,14 @@ export class RegenerationService
       return null;
     } finally {
       this.busy = false;
+      this.persist();
     }
+  }
+
+  private persist(): void {
+    this.storage?.setNow(
+      'regenerationQueue',
+      this.queue as unknown as JsonValue,
+    );
   }
 }
