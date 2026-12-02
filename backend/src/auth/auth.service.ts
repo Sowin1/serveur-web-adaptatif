@@ -15,4 +15,6 @@ export class AuthService {
 
     return true;
   }
+
+  async writeInDocument() {}
 }
