@@ -38,6 +38,8 @@ export const MAX_FAILURES = 3;
 interface ServiceState extends ServiceDefinition {
   failures: number;
   manual: boolean;
+  /** When the service was last started (ms), to skip its first health checks. */
+  startedAt: number | null;
   lastError: string | null;
   failureCause: QuarantineCause | null;
   quarantine: QuarantineInfo | null;
@@ -94,6 +96,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
         ...service,
         failures: 0,
         manual: false,
+        startedAt: service.status === 'active' ? Date.now() : null,
         lastError: null,
         failureCause: null,
         quarantine: null,
@@ -205,7 +208,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
         const watched =
           service.status === 'active' ||
           (service.status === 'error' && service.failureCause === 'health');
-        if (!watched) continue;
+        if (!watched || this.isStarting(service)) continue;
         let failure: unknown = null;
         const healthy = await this.runner
           .isHealthy(this.ref(site, service))
@@ -379,12 +382,44 @@ export class SitesStatusService implements OnApplicationBootstrap {
   private async sync(): Promise<void> {
     if (!this.sink) return;
     try {
-      await this.sink.publish(this.getSites());
+      await this.sink.publish(this.servedSites());
     } catch (error) {
       this.logger.error(
         `Cannot apply the state of the sites: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+  }
+
+  /** True during the grace time after a start, when health checks are skipped. */
+  private isStarting(service: ServiceState): boolean {
+    const grace = this.runner.startupGraceMs ?? 0;
+    return (
+      grace > 0 &&
+      service.status === 'active' &&
+      service.startedAt !== null &&
+      Date.now() - service.startedAt < grace
+    );
+  }
+
+  /**
+   * Sites as nginx must serve them. A service that only failed a health check
+   * stays open: if nginx closed it, every next check would get a 503 and the
+   * service would end in quarantine even when it is fine again.
+   */
+  private servedSites(): Site[] {
+    return this.getSites().map((site) => {
+      const state = this.findSite(site.id);
+      return {
+        ...site,
+        services: site.services.map((service) => {
+          const internal = state.services.find((s) => s.id === service.id);
+          return service.status === 'error' &&
+            internal?.failureCause === 'health'
+            ? { ...service, active: true }
+            : service;
+        }),
+      };
+    });
   }
 
   /** Starts a service through the runner and records a failure if it fails. */
@@ -395,6 +430,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
     try {
       await this.runner.start(this.ref(site, service));
       service.status = 'active';
+      service.startedAt = Date.now();
       this.clearQuarantine(service);
     } catch (error) {
       await this.recordFailure(site, service, 'start', error);
@@ -651,6 +687,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
   private toService(service: ServiceState): Service {
     const {
       manual: _manual,
+      startedAt: _startedAt,
       lastError: _lastError,
       failureCause: _failureCause,
       ...rest

@@ -20,8 +20,10 @@ const FILE_FEATURES = ['images-hd', 'images', 'videos'];
 /**
  * Builds the nginx configuration of the sites from their current state.
  * The result only holds location blocks: it is included inside the server
- * block of the installation. A stopped service answers 503 with a page that
- * explains why, a disabled feature is rewritten or blocked. Site pages are sent
+ * block of the installation. A service that is not active answers 503 with a
+ * page that explains why (the caller keeps open the services that only failed
+ * a health check, see SitesStatusService.servedSites), a disabled feature is
+ * rewritten or blocked. Site pages are sent
  * with Cache-Control: no-cache, so a browser never shows a stopped service from
  * its cache (it revalidates with a cheap 304 instead). When the compression
  * task wrote a .gz copy of a file, nginx sends it as is (gzip_static).
