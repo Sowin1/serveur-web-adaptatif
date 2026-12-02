@@ -154,7 +154,6 @@ describe('Optimization tasks', () => {
     expect(result.json()[0].priority).toEqual(1);
   });
 
-
   it(`Tasks, forcing should be refused at level 0`, async () => {
     expect(await setBattery(3)).toEqual(0);
     expect((await action('audit', 'force')).statusCode).toEqual(409);
