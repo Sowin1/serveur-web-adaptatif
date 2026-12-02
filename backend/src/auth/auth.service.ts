@@ -4,7 +4,7 @@ import { ConsoleLogger } from '@nestjs/common';
 
 @Injectable()
 export class AuthService {
-  private readonly logger = new ConsoleLogger('AuthService');
+  private readonly logger = new ConsoleLogger(AuthService.name);
 
   constructor(private configService: ConfigService) {
     this.logger.log(AuthService);
@@ -12,13 +12,12 @@ export class AuthService {
 
   // Handle the login with only the password
   async login(password: string) {
+    this.logger.log("The user login");
     const adminPassword = this.configService.get<string>('ADMIN_PASSWORD');
 
     if (password !== adminPassword) {
       throw new Error('Wrong password');
     }
-    this.logger.log(AuthService);
-
     return true;
   }
 }

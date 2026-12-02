@@ -8,7 +8,7 @@ import { ConsoleLogger } from '@nestjs/common';
 @Injectable()
 export class BatteryService {
   private readonly baseUrl: string;
-  private readonly logger = new ConsoleLogger('BatteryService');
+  private readonly logger = new ConsoleLogger(BatteryService.name);
   private token: string | null = null;
   private tokenExpiration: number | null = null;
   constructor(
@@ -16,7 +16,6 @@ export class BatteryService {
     private readonly httpService: HttpService,
   ) {
     this.baseUrl = this.configService.get<string>('ENODE_URL')!;
-    this.logger.log(BatteryService);
   }
 
   /**
@@ -24,6 +23,7 @@ export class BatteryService {
    * @private
    */
   private async verifyToken(): Promise<void> {
+    this.logger.log("The token is verify");
     const time: number = Date.now();
     if (
       this.token === null ||
@@ -32,7 +32,6 @@ export class BatteryService {
     ) {
       await this.getEnodeToken();
     }
-    this.logger.log(BatteryService);
   }
 
   /**
@@ -40,6 +39,7 @@ export class BatteryService {
    * @private
    */
   private async getEnodeToken(): Promise<void> {
+    this.logger.log("The EnodeToken is pick");
     const enode_secret: string | undefined = this.configService.get<string>(
       'ENODE_CLIENT_SECRET',
     );
@@ -80,13 +80,13 @@ export class BatteryService {
       console.error(e);
       throw e;
     }
-    this.logger.log(BatteryService);
   }
 
   /**
    * Return the list id of available battery
    */
   async getBatteryList(): Promise<any> {
+    this.logger.log("Get the list of the battery");
     await this.verifyToken();
     const res = await firstValueFrom(
       this.httpService.get(`${this.baseUrl}/batteries`, {
@@ -95,7 +95,6 @@ export class BatteryService {
         },
       }),
     );
-    this.logger.log(BatteryService);
 
     return res.data.data.map((battery: any) => ({
       id: battery.id,
@@ -112,7 +111,7 @@ export class BatteryService {
   async getBatteryInformation(idBattery: string): Promise<any> {
     try {
       await this.verifyToken();
-      this.logger.log(BatteryService);
+      this.logger.log("Get the informations of the battery");
       const res: AxiosResponse<any, any, {}, any> = await firstValueFrom(
         this.httpService.get(`${this.baseUrl}/batteries/${idBattery}`, {
           headers: { Authorization: `Bearer ${this.token}` },
@@ -135,7 +134,7 @@ export class BatteryService {
    */
   async getBatteryPercentage(idBattery: string): Promise<number> {
     const batteryData = await this.getBatteryInformation(idBattery);
-    this.logger.log(BatteryService);
+    this.logger.log("Get the percentage of battery");
     if (!batteryData) {
       throw new ServiceUnavailableException(
         'Cannot retrieve battery information',
@@ -150,7 +149,7 @@ export class BatteryService {
    */
   async getBatteryState(idBattery: string): Promise<string> {
     const batteryData = await this.getBatteryInformation(idBattery);
-    this.logger.log(BatteryService);
+    this.logger.log("Get the state of the battery");
     if (!batteryData) {
       throw new ServiceUnavailableException(
         'Cannot retrieve battery information',
@@ -160,6 +159,6 @@ export class BatteryService {
   }
 
   async changeBatteryLevel(_idBattery: string, _level: number): Promise<void> {
-    this.logger.log(BatteryService);
+    this.logger.log("Change the level of the battery");
   }
 }

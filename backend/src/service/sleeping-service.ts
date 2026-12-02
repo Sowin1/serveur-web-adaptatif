@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
-import { ConsoleLogger } from '@nestjs/common';
 
 export interface SleepingServiceConfig {
   serviceName: string;
@@ -12,7 +11,6 @@ export interface SleepingServiceConfig {
 
 @Injectable()
 export class SleepingService {
-  private readonly loggers = new ConsoleLogger('SleepingService');
   private logger = new Logger(SleepingService.name);
   private services: SleepingServiceConfig[] = [
     {
@@ -30,14 +28,13 @@ export class SleepingService {
   ];
 
   constructor() {
-    this.loggers.log(SleepingService);
-    // Vérification automatique toutes les minutes
+    // Automatic check every minute
     setInterval(() => this.checkAndSleepServices(), 60 * 1000);
   }
 
-  // Enregistrer une activité et réveiller le service si besoin
+  // Record an activity and wake up the service if necessary
   recordActivity(serviceName: string) {
-    this.loggers.log(SleepingService);
+    this.logger.log("Recording an activity");
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service) {
       service.lastAccessTime = Date.now();
@@ -47,9 +44,8 @@ export class SleepingService {
     }
   }
 
-  // Mettre en veille sécurisée SANS supprimer les données
+  // Enter secure sleep mode without deleting data
   putServiceToSleep(serviceName: string) {
-    this.loggers.log(SleepingService);
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service && service.status === 'active') {
       service.status = 'sleeping';
@@ -57,7 +53,7 @@ export class SleepingService {
         `Mise en veille du service : ${serviceName}. Les données sont préservées.`,
       );
 
-      // Sauvegarde de l'état sur disque pour garantir aucune suppression de données
+      // Saving state to disk to ensure no data loss
       const stateBackupPath = path.join(
         process.cwd(),
         `backups/${serviceName}-state.json`,
@@ -71,19 +67,17 @@ export class SleepingService {
             serviceName,
             status: 'sleeping',
             savedAt: new Date().toISOString(),
-            dataPreserved: true, // Garantit qu'aucun fichier/donnée utilisateur n'est effacé
+            dataPreserved: true, 
           },
           null,
           2,
         ),
       );
-      this.loggers.log(SleepingService);
     }
   }
 
-  // Réveiller le service et restaurer l'état sans perte
+  // Wake up the service and restore the state without loss
   wakeUpService(serviceName: string) {
-    this.loggers.log(SleepingService);
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service) {
       service.status = 'active';
@@ -105,9 +99,9 @@ export class SleepingService {
     }
   }
 
-  // Vérification périodique de l'inactivité
+  // Periodic inactivity check
   private checkAndSleepServices() {
-    this.loggers.log(SleepingService);
+    this.logger.log("Verification in period of the activity");
     const now = Date.now();
     this.services.forEach((service) => {
       if (service.status === 'active') {
@@ -121,7 +115,7 @@ export class SleepingService {
   }
 
   getServicesStatus(): SleepingServiceConfig[] {
-    this.loggers.log(SleepingService);
+    this.logger.log("Get the status of the services");
     return this.services;
   }
 }

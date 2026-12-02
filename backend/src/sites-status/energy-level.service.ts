@@ -12,7 +12,6 @@ import { LEVEL_LABELS, computeLevel } from './energy-level.js';
 import { SitesStatusService } from './sites-status.service.js';
 import { TaskQueueService } from '../tasks/task-queue.service.js';
 import type { EnergyStatus } from './sites.types.js';
-import { ConsoleLogger } from '@nestjs/common';
 
 /** Delay between two battery readings when ENERGY_CHECK_INTERVAL_MS is not set. */
 export const DEFAULT_CHECK_INTERVAL_MS = 60_000;
@@ -25,7 +24,6 @@ export const DEFAULT_CHECK_INTERVAL_MS = 60_000;
 export class EnergyLevelService
   implements OnApplicationBootstrap, OnApplicationShutdown
 {
-  private readonly loggers = new ConsoleLogger('EnergyLevelService');
   private readonly logger = new Logger(EnergyLevelService.name);
   private readonly intervalMs: number;
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -45,7 +43,6 @@ export class EnergyLevelService
     private readonly taskQueueService: TaskQueueService,
     configService: ConfigService,
   ) {
-    this.loggers.log(EnergyLevelService);
     const interval = Number(configService.get('ENERGY_CHECK_INTERVAL_MS'));
     this.intervalMs =
       Number.isFinite(interval) && interval > 0
@@ -55,21 +52,21 @@ export class EnergyLevelService
 
   /** Reads the battery once at startup, then at every interval. */
   onApplicationBootstrap(): void {
-    this.loggers.log(EnergyLevelService);
+    this.logger.log("Reading the battery");
     void this.refresh();
     this.timer = setInterval(() => void this.refresh(), this.intervalMs);
   }
 
   /** Stops the interval when the application closes. */
   onApplicationShutdown(): void {
-    this.loggers.log(EnergyLevelService);
+    this.logger.log("Stopping the interval");
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
   }
 
   /** Returns the last known energy status (level is null before the first reading). */
   getStatus(): EnergyStatus {
-    this.loggers.log(EnergyLevelService);
+    this.logger.log("Get the last known energy status");
     return { ...this.status };
   }
 
@@ -78,7 +75,6 @@ export class EnergyLevelService
    * If the battery cannot be read, keeps the last level and stores the error.
    */
   async refresh(): Promise<EnergyStatus> {
-    this.loggers.log(EnergyLevelService);
     try {
       const reading = await this.source.read();
       const level = computeLevel(reading.percentage, reading.charging);

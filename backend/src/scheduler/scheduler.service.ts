@@ -10,17 +10,17 @@ export class SchedulerService {
   ];
 
   getSlots(): TimeSlot[] {
-    this.logger.log(SchedulerService);
+    this.logger.log("Get the slots of the schedule");
     return this.activeSlots;
   }
 
   updateSlots(newSlots: TimeSlot[]): void {
-    this.logger.log(SchedulerService);
+    this.logger.log("Update the slots of the schedule");
     this.activeSlots = newSlots;
   }
 
   isCurrentlyActive(): boolean {
-    this.logger.log(SchedulerService);
+    this.logger.log("Verification of the activity of the schedule");
     const now = new Date();
     const currentDay = now.getDay();
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
