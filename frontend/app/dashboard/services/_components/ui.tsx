@@ -12,6 +12,17 @@ import type {
 
 export type SiteAction = 'start' | 'stop' | 'restart';
 
+const SITES_URL = (process.env.NEXT_PUBLIC_SITES_URL || '').replace(/\/$/, '');
+
+export function siteUrl(siteId: string): string {
+  return `${SITES_URL}/${siteId}/`;
+}
+
+export function serviceUrl(siteId: string, route: string | null): string {
+  if (!route || route === '/') return siteUrl(siteId);
+  return `${SITES_URL}/${siteId}${route.replace(/\/$/, '')}/`;
+}
+
 export const STATUS_TEXT: Record<
   ServiceStatus,
   { label: string; tone: string }
@@ -45,17 +56,17 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
 });
 
 export const PRIORITY_LABELS: Record<SitePriority, string> = {
-  high: 'Prioritaire',
-  normal: 'Normale',
-  low: 'Basse',
-  minimal: 'Très basse',
+  1: 'Prioritaire',
+  2: 'Normale',
+  3: 'Basse',
+  4: 'Très basse',
 };
 
 export const PRIORITY_GROUPS: Record<SitePriority, string> = {
-  high: 'Sites prioritaires',
-  normal: 'Priorité normale',
-  low: 'Priorité basse',
-  minimal: 'Priorité très basse',
+  1: 'Sites prioritaires',
+  2: 'Priorité normale',
+  3: 'Priorité basse',
+  4: 'Priorité très basse',
 };
 
 export function siteState(site: Site): 'running' | 'partial' | 'stopped' {
@@ -120,6 +131,31 @@ export function TextButton({
     >
       {children}
     </button>
+  );
+}
+
+export function ExternalLink({
+  href,
+  label,
+  className = 'text-sm text-neutral-500',
+  children,
+}: {
+  href: string;
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className={`${className} underline-offset-4 hover:text-neutral-900 hover:underline`}
+    >
+      {children}
+    </a>
   );
 }
 

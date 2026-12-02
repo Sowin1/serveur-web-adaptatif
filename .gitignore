@@ -193,7 +193,7 @@ secrets/
 
 # Local uploads / generated files
 uploads/
-storage/
+/storage/
 
 # ============================================================
 # NetBeans

@@ -3,9 +3,11 @@ import type { Site, SitePriority } from '../_lib/types';
 import {
   Checkbox,
   describeSite,
+  ExternalLink,
   PRIORITY_GROUPS,
   PRIORITY_LABELS,
   SiteActions,
+  siteUrl,
 } from './ui';
 import type { SiteAction } from './ui';
 
@@ -59,13 +61,21 @@ export function SitesTab({
                     className="flex flex-wrap items-start gap-x-6 gap-y-4 py-5"
                   >
                     <div className="min-w-56 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => onOpen(site.id)}
-                        className="text-left text-lg font-medium text-neutral-900 underline-offset-4 hover:underline"
-                      >
-                        {site.name}
-                      </button>
+                      <div className="flex flex-wrap items-baseline gap-x-3">
+                        <button
+                          type="button"
+                          onClick={() => onOpen(site.id)}
+                          className="text-left text-lg font-medium text-neutral-900 underline-offset-4 hover:underline"
+                        >
+                          {site.name}
+                        </button>
+                        <ExternalLink
+                          href={siteUrl(site.id)}
+                          label={`Ouvrir le site ${site.name} dans un nouvel onglet`}
+                        >
+                          Voir le site ↗
+                        </ExternalLink>
+                      </div>
                       <p className="mt-0.5 text-sm text-neutral-500">
                         {describeSite(site)}
                         {issues > 0 && (
@@ -84,7 +94,7 @@ export function SitesTab({
                             onChange={(e) =>
                               onPriority(
                                 site.id,
-                                e.target.value as SitePriority,
+                                Number(e.target.value) as SitePriority,
                               )
                             }
                             className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm text-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"

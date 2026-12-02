@@ -32,4 +32,5 @@ export function computeLevel(
   if (percentage < LEVEL_THRESHOLDS.economy) return 2;
   if (percentage >= LEVEL_THRESHOLDS.abundance && charging) return 4;
   return 3;
+  // test level battery
 }

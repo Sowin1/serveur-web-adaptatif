@@ -28,6 +28,15 @@ export class SitesStatusController {
     return this.energyLevelService.getStatus();
   }
 
+  /** Returns the state/details of a specific service. */
+  @Get(':siteId/services/:serviceId')
+  getService(
+    @Param('siteId') siteId: string,
+    @Param('serviceId') serviceId: string,
+  ): Service {
+    return this.sitesStatusService.getService(siteId, serviceId);
+  }
+
   /** Reads the battery now and applies the level. */
   @Post('level/refresh')
   @HttpCode(200)
@@ -47,7 +56,7 @@ export class SitesStatusController {
     return this.sitesStatusService.getSite(siteId);
   }
 
-  /** Changes the priority (high, normal, low, minimal) and/or alwaysOn of a site. */
+  /** Changes the priority (1 to 4) and/or alwaysOn of a site. */
   @Post(':siteId/settings')
   @HttpCode(200)
   updateSite(
@@ -146,14 +155,14 @@ export class SitesStatusController {
     return this.sitesStatusService.releaseService(siteId, serviceId);
   }
 
-  /** Changes the priority and/or neverAutoStop flags of a service. */
+  /** Changes the priority, neverAutoStop and/or minLevel of a service. */
   @Post(':siteId/services/:serviceId/settings')
   @HttpCode(200)
   updateSettings(
     @Param('siteId') siteId: string,
     @Param('serviceId') serviceId: string,
     @Body() body: unknown,
-  ): Service {
+  ): Promise<Service> {
     return this.sitesStatusService.updateSettings(siteId, serviceId, body);
   }
 }

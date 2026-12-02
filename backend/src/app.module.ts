@@ -6,9 +6,16 @@ import { AuthModule } from './auth/auth.module.js';
 import { AppService } from './app.service.js';
 import { BatteryModule } from './battery/battery.module.js';
 import { BatteryAuthModule } from './battery-auth/battery-auth.module.js';
-import { SitesStatusModule } from './sites-status/sites-status.module.js';
 import { MonitoringServerModule } from './monitoring-server/monitoring-server.module.js';
-
+import { SitesStatusModule } from './sites-status/sites-status.module.js';
+import { StorageModule } from './storage/storage.module.js';
+import { EngineService } from './engine/engine.service.js';
+import { StopService } from './stop/stop.service.js';
+import { APP_GUARD } from '@nestjs/core';
+import { SurvivalGuard } from './engine/survival.guard.js';
+import { DeferredJobs } from './engine/deferred-jobs.js';
+import { RegenerationService } from './engine/regeneration.service.js';
+import { EnergyController } from './engine/energy.controller.js';
 
 @Module({
   imports: [
@@ -20,10 +27,22 @@ import { MonitoringServerModule } from './monitoring-server/monitoring-server.mo
     HttpModule,
     BatteryModule,
     BatteryAuthModule,
-    SitesStatusModule,
     MonitoringServerModule,
+    SitesStatusModule,
+<<<<<<< HEAD
+    MonitoringServerModule,
+=======
+    StorageModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  controllers: [AppController, EnergyController],
+  providers: [
+    AppService,
+    EngineService,
+    DeferredJobs,
+    RegenerationService,
+    StopService,
+    { provide: APP_GUARD, useClass: SurvivalGuard },
+>>>>>>> dev
+  ],
 })
 export class AppModule {}

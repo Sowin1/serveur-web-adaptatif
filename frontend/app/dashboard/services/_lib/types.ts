@@ -33,14 +33,11 @@ export interface Feature {
   minLevel: OperatingLevel;
 }
 
-export type SitePriority = 'high' | 'normal' | 'low' | 'minimal';
+export type SitePriority = 1 | 2 | 3 | 4;
 
-export const SITE_PRIORITIES: SitePriority[] = [
-  'high',
-  'normal',
-  'low',
-  'minimal',
-];
+export const SITE_PRIORITIES: SitePriority[] = [1, 2, 3, 4];
+
+export const DEFAULT_SITE_PRIORITY: SitePriority = 2;
 
 export interface Site {
   id: string;
@@ -77,6 +74,7 @@ export interface SiteSettings {
 export interface ServiceSettings {
   priority?: boolean;
   neverAutoStop?: boolean;
+  minLevel?: OperatingLevel;
 }
 
 export type TaskStatus =
@@ -89,6 +87,7 @@ export interface TaskDefinition {
   minLevel: OperatingLevel;
   essential: boolean;
   durationMs: number;
+  intervalMs: number | null;
 }
 
 export interface OptimizationTask extends TaskDefinition {
@@ -100,6 +99,10 @@ export interface OptimizationTask extends TaskDefinition {
   startedAt: string | null;
   finishedAt: string | null;
   lastError: string | null;
+  lastResult: string | null;
+  forced: boolean;
+  simulated: boolean;
+  nextRunAt: string | null;
 }
 
 export interface TaskSettings {

@@ -17,9 +17,12 @@ export interface TaskContext {
 /**
  * Layer that really runs an optimization task.
  * It must resume from ctx.progress, report progress and stop when ctx.signal is aborted.
+ * It may return a short result, shown in the dashboard ("12 fichiers compressés...").
  */
 export interface TaskExecutor {
-  run(task: TaskRef, ctx: TaskContext): Promise<void>;
+  run(task: TaskRef, ctx: TaskContext): Promise<string | void>;
+  /** True when the task is only simulated (no real job behind it). */
+  isSimulated?(taskId: string): boolean;
 }
 
 /** Injection token of the executor used by TaskQueueService. */
@@ -34,6 +37,10 @@ export const SIMULATION_STEP_MS = 1000;
  */
 @Injectable()
 export class SimulatedTaskExecutor implements TaskExecutor {
+  isSimulated(): boolean {
+    return true;
+  }
+
   run(task: TaskRef, ctx: TaskContext): Promise<void> {
     return new Promise((resolve, reject) => {
       let progress = ctx.progress;
