@@ -5,11 +5,17 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnApplicationBootstrap,
+  Optional,
 } from '@nestjs/common';
 import { SERVICE_RUNNER } from './service-runner.js';
+import { SITES_STATE_SINK } from './sites-state-sink.js';
+import type { SitesStateSink } from './sites-state-sink.js';
 import type { ServiceRef, ServiceRunner } from './service-runner.js';
 import { SITE_DEFINITIONS } from './sites.data.js';
-import { SITE_PRIORITIES } from './sites.types.js';
+import { STATE_BACKUP } from '../tasks/state-backup.service.js';
+import type { StateBackupService } from '../tasks/state-backup.service.js';
+import { DEFAULT_SITE_PRIORITY, SITE_PRIORITIES } from './sites.types.js';
 import type {
   Feature,
   OperatingLevel,
@@ -26,15 +32,35 @@ import type {
   StopSource,
 } from './sites.types.js';
 
+/** Values accepted for the minLevel of a service. */
+const OPERATING_LEVELS: OperatingLevel[] = [0, 1, 2, 3, 4];
+
 /** Number of failures in a row that puts a service in quarantine. */
 export const MAX_FAILURES = 3;
 
 interface ServiceState extends ServiceDefinition {
   failures: number;
   manual: boolean;
+  /** When the service was last started (ms), to skip its first health checks. */
+  startedAt: number | null;
   lastError: string | null;
   failureCause: QuarantineCause | null;
   quarantine: QuarantineInfo | null;
+}
+
+/** What the backup keeps of a site: the admin settings and the quarantines. */
+interface SavedSite {
+  id: string;
+  priority: SitePriority;
+  alwaysOn: boolean;
+  services: {
+    id: string;
+    priority: boolean;
+    neverAutoStop: boolean;
+    minLevel: OperatingLevel;
+    failures: number;
+    quarantine: QuarantineInfo | null;
+  }[];
 }
 
 interface SiteState {
@@ -51,7 +77,7 @@ interface SiteState {
  * action on them: start, stop, priority, energy level and quarantine.
  */
 @Injectable()
-export class SitesStatusService {
+export class SitesStatusService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SitesStatusService.name);
   private readonly sites: SiteState[];
   private level: OperatingLevel | null = null;
@@ -59,30 +85,42 @@ export class SitesStatusService {
   constructor(
     @Inject(SERVICE_RUNNER) private readonly runner: ServiceRunner,
     @Inject(SITE_DEFINITIONS) definitions: SiteDefinition[],
+    @Optional()
+    @Inject(SITES_STATE_SINK)
+    private readonly sink: SitesStateSink | null = null,
+    @Optional()
+    @Inject(STATE_BACKUP)
+    backup: StateBackupService | null = null,
   ) {
     this.sites = structuredClone(definitions).map((site) => ({
       ...site,
-      priority: site.priority ?? 'normal',
+      priority: site.priority ?? DEFAULT_SITE_PRIORITY,
       alwaysOn: false,
       services: site.services.map((service) => ({
         ...service,
         failures: 0,
         manual: false,
+        startedAt: service.status === 'active' ? Date.now() : null,
         lastError: null,
         failureCause: null,
         quarantine: null,
       })),
     }));
+    backup?.register('sites', {
+      snapshot: () => this.snapshot(),
+      restore: (data) => this.restore(data),
+    });
   }
 
-  /** Returns every site, sorted by priority (high, normal, low, minimal). */
+  /** Applies the initial state (the nginx configuration, when enabled) at startup. */
+  async onApplicationBootstrap(): Promise<void> {
+    await this.sync();
+  }
+
+  /** Returns every site, sorted by priority (1 first, 4 last). */
   getSites(): Site[] {
     return [...this.sites]
-      .sort(
-        (a, b) =>
-          SITE_PRIORITIES.indexOf(a.priority) -
-          SITE_PRIORITIES.indexOf(b.priority),
-      )
+      .sort((a, b) => a.priority - b.priority)
       .map((site) => this.toSite(site));
   }
 
@@ -110,6 +148,7 @@ export class SitesStatusService {
     }
     this.level = level;
     for (const site of this.sites) await this.applyLevelToSite(site, level);
+    await this.sync();
     return this.getSites();
   }
 
@@ -120,7 +159,7 @@ export class SitesStatusService {
 
   /**
    * Changes the priority and/or the alwaysOn setting of a site.
-   * @param body { priority?: 'high' | 'normal' | 'low' | 'minimal', alwaysOn?: boolean }
+   * @param body { priority?: 1 | 2 | 3 | 4, alwaysOn?: boolean }
    */
   async updateSite(siteId: string, body: unknown): Promise<Site[]> {
     const site = this.findSite(siteId);
@@ -132,6 +171,7 @@ export class SitesStatusService {
       }
     }
     if (settings.priority !== undefined) site.priority = settings.priority;
+    await this.sync();
     return this.getSites();
   }
 
@@ -143,6 +183,7 @@ export class SitesStatusService {
       service.manual = true;
       if (service.status !== 'active') await this.launch(site, service);
     }
+    await this.sync();
     return this.toSite(site);
   }
 
@@ -153,6 +194,7 @@ export class SitesStatusService {
       service.manual = true;
       await this.halt(site, service);
     }
+    await this.sync();
     return this.toSite(site);
   }
 
@@ -162,6 +204,7 @@ export class SitesStatusService {
     for (const service of site.services) {
       await this.relaunch(site, service);
     }
+    await this.sync();
     return this.toSite(site);
   }
 
@@ -175,7 +218,7 @@ export class SitesStatusService {
         const watched =
           service.status === 'active' ||
           (service.status === 'error' && service.failureCause === 'health');
-        if (!watched) continue;
+        if (!watched || this.isStarting(service)) continue;
         let failure: unknown = null;
         const healthy = await this.runner
           .isHealthy(this.ref(site, service))
@@ -191,6 +234,7 @@ export class SitesStatusService {
         }
       }
     }
+    await this.sync();
     return this.getSites();
   }
 
@@ -203,8 +247,9 @@ export class SitesStatusService {
       );
     }
     service.manual = true;
-    if (service.status === 'active') return this.toService(service);
-    return this.launch(site, service);
+    if (service.status !== 'active') await this.launch(site, service);
+    await this.sync();
+    return this.toService(service);
   }
 
   /**
@@ -223,13 +268,17 @@ export class SitesStatusService {
       );
     }
     if (source === 'admin') service.manual = true;
-    return this.halt(site, service);
+    await this.halt(site, service);
+    await this.sync();
+    return this.toService(service);
   }
 
   /** Restarts a service and takes it out of quarantine. */
   async restartService(siteId: string, serviceId: string): Promise<Service> {
     const { site, service } = this.find(siteId, serviceId);
-    return this.relaunch(site, service);
+    await this.relaunch(site, service);
+    await this.sync();
+    return this.toService(service);
   }
 
   /** Lists every service currently in quarantine, with the reason. */
@@ -264,6 +313,7 @@ export class SitesStatusService {
       );
     }
     await this.putInQuarantine(site, service, 'manual', reason);
+    await this.sync();
     return this.toService(service);
   }
 
@@ -283,6 +333,7 @@ export class SitesStatusService {
     for (const service of targets) {
       await this.putInQuarantine(site, service, 'manual', reason);
     }
+    await this.sync();
     return this.toSite(site);
   }
 
@@ -296,6 +347,7 @@ export class SitesStatusService {
       );
     }
     for (const service of targets) this.releaseService(site.id, service.id);
+    void this.sync();
     return this.toSite(site);
   }
 
@@ -314,25 +366,80 @@ export class SitesStatusService {
     this.logger.log(
       `Service ${service.id} of site ${site.id} released from quarantine`,
     );
+    void this.sync();
     return this.toService(service);
   }
 
   /**
-   * Changes the priority and/or neverAutoStop flags of a service.
-   * @param settings { priority?: boolean, neverAutoStop?: boolean }
+   * Changes the priority, neverAutoStop and/or minLevel of a service.
+   * A new minLevel is applied right away with the current energy level:
+   * the service starts or stops if needed (a protected service is not stopped).
+   * @param settings { priority?: boolean, neverAutoStop?: boolean, minLevel?: 0 | 1 | 2 | 3 | 4 }
    */
-  updateSettings(
+  async updateSettings(
     siteId: string,
     serviceId: string,
     settings: unknown,
-  ): Service {
-    const { service } = this.find(siteId, serviceId);
+  ): Promise<Service> {
+    const { site, service } = this.find(siteId, serviceId);
     const parsed = this.parseSettings(settings);
     if (parsed.priority !== undefined) service.priority = parsed.priority;
     if (parsed.neverAutoStop !== undefined) {
       service.neverAutoStop = parsed.neverAutoStop;
     }
+    if (parsed.minLevel !== undefined) {
+      service.minLevel = parsed.minLevel;
+      service.manual = false;
+      if (this.level !== null) {
+        await this.applyLevelToService(site, service, this.level);
+      }
+      await this.sync();
+    }
     return this.toService(service);
+  }
+
+  /** Pushes the current state to the sink (the nginx configuration) when there is one. */
+  private async sync(): Promise<void> {
+    if (!this.sink) return;
+    try {
+      await this.sink.publish(this.servedSites());
+    } catch (error) {
+      this.logger.error(
+        `Cannot apply the state of the sites: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /** True during the grace time after a start, when health checks are skipped. */
+  private isStarting(service: ServiceState): boolean {
+    const grace = this.runner.startupGraceMs ?? 0;
+    return (
+      grace > 0 &&
+      service.status === 'active' &&
+      service.startedAt !== null &&
+      Date.now() - service.startedAt < grace
+    );
+  }
+
+  /**
+   * Sites as nginx must serve them. A service that only failed a health check
+   * stays open: if nginx closed it, every next check would get a 503 and the
+   * service would end in quarantine even when it is fine again.
+   */
+  private servedSites(): Site[] {
+    return this.getSites().map((site) => {
+      const state = this.findSite(site.id);
+      return {
+        ...site,
+        services: site.services.map((service) => {
+          const internal = state.services.find((s) => s.id === service.id);
+          return service.status === 'error' &&
+            internal?.failureCause === 'health'
+            ? { ...service, active: true }
+            : service;
+        }),
+      };
+    });
   }
 
   /** Starts a service through the runner and records a failure if it fails. */
@@ -343,6 +450,7 @@ export class SitesStatusService {
     try {
       await this.runner.start(this.ref(site, service));
       service.status = 'active';
+      service.startedAt = Date.now();
       this.clearQuarantine(service);
     } catch (error) {
       await this.recordFailure(site, service, 'start', error);
@@ -387,14 +495,87 @@ export class SitesStatusService {
     }
     for (const service of site.services) {
       if (service.manual) continue;
-      const allowed = site.alwaysOn || level >= service.minLevel;
-      if (
-        allowed &&
-        (service.status === 'stopped' || service.status === 'error')
-      ) {
-        await this.launch(site, service);
-      } else if (!allowed && !service.neverAutoStop) {
-        await this.halt(site, service);
+      await this.applyLevelToService(site, service, level);
+    }
+  }
+
+  /**
+   * Starts a service that the level allows, or stops one that it no longer
+   * allows (unless it is protected). Quarantined services are never touched.
+   */
+  private async applyLevelToService(
+    site: SiteState,
+    service: ServiceState,
+    level: OperatingLevel,
+  ): Promise<void> {
+    const allowed = site.alwaysOn || level >= service.minLevel;
+    if (
+      allowed &&
+      (service.status === 'stopped' || service.status === 'error')
+    ) {
+      await this.launch(site, service);
+    } else if (!allowed && !service.neverAutoStop) {
+      await this.halt(site, service);
+    }
+  }
+
+  /** State kept by the backup task. */
+  private snapshot(): SavedSite[] {
+    return this.sites.map((site) => ({
+      id: site.id,
+      priority: site.priority,
+      alwaysOn: site.alwaysOn,
+      services: site.services.map((service) => ({
+        id: service.id,
+        priority: service.priority,
+        neverAutoStop: service.neverAutoStop,
+        minLevel: service.minLevel,
+        failures: service.failures,
+        quarantine: service.quarantine,
+      })),
+    }));
+  }
+
+  /**
+   * Gives back the saved settings and quarantines at startup.
+   * Running or stopped services are not restored: the energy level decides.
+   * Unknown sites or services and invalid values are ignored.
+   */
+  private restore(data: unknown): void {
+    if (!Array.isArray(data)) return;
+    for (const saved of data as Partial<SavedSite>[]) {
+      const site = this.sites.find((s) => s.id === saved?.id);
+      if (!site) continue;
+      if (SITE_PRIORITIES.includes(saved.priority as SitePriority)) {
+        site.priority = saved.priority as SitePriority;
+      }
+      if (typeof saved.alwaysOn === 'boolean') site.alwaysOn = saved.alwaysOn;
+      for (const entry of Array.isArray(saved.services) ? saved.services : []) {
+        const service = site.services.find((s) => s.id === entry?.id);
+        if (!service) continue;
+        if (typeof entry.priority === 'boolean')
+          service.priority = entry.priority;
+        if (typeof entry.neverAutoStop === 'boolean') {
+          service.neverAutoStop = entry.neverAutoStop;
+        }
+        if (OPERATING_LEVELS.includes(entry.minLevel)) {
+          service.minLevel = entry.minLevel;
+        }
+        const quarantine = entry.quarantine;
+        if (
+          quarantine &&
+          typeof quarantine.cause === 'string' &&
+          typeof quarantine.since === 'string'
+        ) {
+          service.quarantine = {
+            cause: quarantine.cause,
+            detail: quarantine.detail ?? null,
+            failures: Number(quarantine.failures) || 0,
+            since: quarantine.since,
+          };
+          service.failures = Number(entry.failures) || 0;
+          service.status = 'quarantine';
+        }
       }
     }
   }
@@ -497,10 +678,17 @@ export class SitesStatusService {
     if (typeof settings !== 'object' || settings === null) {
       throw new BadRequestException('Body must be a JSON object');
     }
-    const { priority, neverAutoStop } = settings as Record<string, unknown>;
-    if (priority === undefined && neverAutoStop === undefined) {
+    const { priority, neverAutoStop, minLevel } = settings as Record<
+      string,
+      unknown
+    >;
+    if (
+      priority === undefined &&
+      neverAutoStop === undefined &&
+      minLevel === undefined
+    ) {
       throw new BadRequestException(
-        'Body must contain priority or neverAutoStop',
+        'Body must contain priority, neverAutoStop or minLevel',
       );
     }
     if (priority !== undefined && typeof priority !== 'boolean') {
@@ -509,7 +697,17 @@ export class SitesStatusService {
     if (neverAutoStop !== undefined && typeof neverAutoStop !== 'boolean') {
       throw new BadRequestException('neverAutoStop must be a boolean');
     }
-    return { priority, neverAutoStop };
+    if (
+      minLevel !== undefined &&
+      !OPERATING_LEVELS.includes(minLevel as OperatingLevel)
+    ) {
+      throw new BadRequestException('minLevel must be 0, 1, 2, 3 or 4');
+    }
+    return {
+      priority,
+      neverAutoStop,
+      minLevel: minLevel as OperatingLevel | undefined,
+    };
   }
 
   /** Finds a site or throws 404. */
@@ -542,6 +740,7 @@ export class SitesStatusService {
   private toService(service: ServiceState): Service {
     const {
       manual: _manual,
+      startedAt: _startedAt,
       lastError: _lastError,
       failureCause: _failureCause,
       ...rest
