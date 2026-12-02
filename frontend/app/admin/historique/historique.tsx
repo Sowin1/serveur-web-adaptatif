@@ -125,7 +125,7 @@ const initialEvents: HistoryEvent[] = [
 ];
 
 export default function Historique() {
-  const [events, setEvents] = useState<HistoryEvent[]>(initialEvents);
+  const [events] = useState<HistoryEvent[]>(initialEvents);
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -383,7 +383,7 @@ export default function Historique() {
             Journal complet des événements
           </CardTitle>
           <CardDescription>
-            Recherchez et filtrez l'ensemble des événements enregistrés.
+            Recherchez et filtrez l&apos;ensemble des événements enregistrés.
           </CardDescription>
         </CardHeader>
 

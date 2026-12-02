@@ -3,12 +3,16 @@
 import { useEffect, useState } from 'react';
 
 import { login, getBattery } from '@/lib/battery-api';
+<<<<<<< HEAD
 import {
   getEnergyLevel,
   getSitesStatus,
   getQuarantine,
   quarantineService,
 } from '@/lib/site-api';
+=======
+import { getEnergyLevel, getSitesStatus, getQuarantine } from '@/lib/site-api';
+>>>>>>> origin/adminPanel
 import {
   getCpuUsage,
   getRamUsage,
@@ -48,8 +52,6 @@ export default function Admin() {
   const [network, setNetwork] = useState<unknown>(null);
 
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-
     async function updateData() {
       try {
         const token = await login('TON_MOT_DE_PASSE');
@@ -64,19 +66,35 @@ export default function Admin() {
           getNginxNetwork(token),
           getSitesStatus(),
           getQuarantine(),
+          //quarantineService("portail","accueil",""),
+          //arantineService("portail","energie",""),
+          //arantineService("blog","articles",""),
         ]);
 
         // Battery
         if (results[0].status === 'fulfilled') {
+<<<<<<< HEAD
           const data = results[0].value;
           setPercentage(data.chargeState.batteryLevel as number);
           setStatut(data.chargeState.status as string);
+=======
+          const data = results[0].value as {
+            chargeState: { batteryLevel: number; status: string };
+          };
+          setPercentage(data.chargeState.batteryLevel);
+          setStatut(data.chargeState.status);
+>>>>>>> origin/adminPanel
         }
 
         // energy level
         if (results[1].status === 'fulfilled') {
+<<<<<<< HEAD
           const data = results[1].value;
           setEnergyLevel(data.level as number);
+=======
+          const data = results[1].value as { level: number };
+          setEnergyLevel(data.level);
+>>>>>>> origin/adminPanel
         }
 
         // CPU
@@ -87,19 +105,38 @@ export default function Admin() {
 
         // RAM
         if (results[3].status === 'fulfilled') {
+<<<<<<< HEAD
           const data = results[3].value;
           setUsedRam(
             data.find((item) => item.label === 'Server ram used')?.value,
           );
           setTotalRam(
             data.find((item) => item.label === 'Server ram total')?.value,
+=======
+          const data = results[3].value as Array<{
+            label: string;
+            value: number;
+          }>;
+          setUsedRam(
+            data.find((item) => item.label === 'Server ram used')?.value ??
+              null,
+          );
+          setTotalRam(
+            data.find((item) => item.label === 'Server ram total')?.value ??
+              null,
+>>>>>>> origin/adminPanel
           );
         }
 
         // Processes
         if (results[4].status === 'fulfilled') {
+<<<<<<< HEAD
           const data = results[4].value;
           setProcesses(data.map((processes) => processes.name));
+=======
+          const data = results[4].value as Array<{ name: string }>;
+          setProcesses(data.map((proc) => proc.name));
+>>>>>>> origin/adminPanel
         }
 
         // Nginx network
@@ -113,7 +150,7 @@ export default function Admin() {
 
     updateData();
 
-    interval = setInterval(updateData, 5000);
+    const interval = setInterval(updateData, 5000);
 
     return () => clearInterval(interval);
   }, []);
@@ -263,7 +300,7 @@ export default function Admin() {
 
             <CardContent>
               <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs">
-                --
+                {network ? JSON.stringify(network, null, 2) : '--'}
               </pre>
             </CardContent>
           </Card>

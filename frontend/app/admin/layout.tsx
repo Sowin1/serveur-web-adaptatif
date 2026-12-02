@@ -30,7 +30,11 @@ export default function AdminLayout({
         if (!response.ok) {
           router.replace('/login');
         }
+<<<<<<< HEAD
       } catch (error) {
+=======
+      } catch {
+>>>>>>> origin/adminPanel
         router.replace('/login');
       }
     };

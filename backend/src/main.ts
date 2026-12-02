@@ -175,6 +175,7 @@ async function bootstrap() {
     ],
     credentials: true,
   });
+  app.enableShutdownHooks();
 
   await app.register(cookie);
 

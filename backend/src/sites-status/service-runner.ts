@@ -18,6 +18,11 @@ export interface ServiceRunner {
   stop(ref: ServiceRef): Promise<void>;
   /** Returns false (or throws) when the service does not answer. */
   isHealthy(ref: ServiceRef): Promise<boolean>;
+  /**
+   * Time after a start during which health checks are skipped, while the
+   * service gets ready (for nginx: while the new configuration is loaded).
+   */
+  readonly startupGraceMs?: number;
 }
 
 /** Injection token of the runner used by SitesStatusService. */

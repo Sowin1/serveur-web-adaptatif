@@ -7,7 +7,12 @@ import { AuthGuard } from './auth.guard.js';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  // API for login
+  /**
+   * Api to login for the adminPanel
+   * @param body the password
+   * @param reply 
+   * @returns 
+   */
   @Post('login')
   async login(
     @Body() body: { password: string },
@@ -25,7 +30,11 @@ export class AuthController {
     return { success: true };
   }
 
-  // API that handle the logout
+  /**
+   * API that handle the logout
+   * @param reply 
+   * @returns 
+   */
   @Post('logout')
   logout(@Res({ passthrough: true }) reply: FastifyReply) {
     reply.clearCookie('isAdmin', {
@@ -35,7 +44,10 @@ export class AuthController {
     return { success: true };
   }
 
-  // API to verify if the admin is login or not
+  /**
+   * Return if the admin is connected or not
+   * @returns yes or no
+   */
   @Get('admin')
   @UseGuards(AuthGuard)
   admin() {

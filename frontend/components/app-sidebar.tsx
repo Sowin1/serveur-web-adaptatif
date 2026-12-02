@@ -1,7 +1,10 @@
 import * as React from 'react';
 
+<<<<<<< HEAD
 import { SearchForm } from '@/components/search-form';
 import { VersionSwitcher } from '@/components/version-switcher';
+=======
+>>>>>>> origin/adminPanel
 import {
   Sidebar,
   SidebarContent,

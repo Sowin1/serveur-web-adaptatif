@@ -30,8 +30,14 @@ async function request<T>(
 ): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
     method,
+<<<<<<< HEAD
     headers:
       body === undefined ? undefined : { 'Content-Type': 'application/json' },
+=======
+    headers: {
+      'Content-Type': 'application/json',
+    },
+>>>>>>> origin/adminPanel
     body: body !== undefined ? JSON.stringify(body) : undefined,
     cache: 'no-store',
   });
@@ -64,27 +70,49 @@ async function request<T>(
   return data as T;
 }
 
+<<<<<<< HEAD
 /** Fetches the sites and their services' current status. */
 export function getSitesStatus(): Promise<ManagedSite[]> {
   return request<ManagedSite[]>('/status');
+=======
+/**
+ * Get all sites and their informations
+ * @returns all sites and their informations
+ */
+export function getSitesStatus() {
+  return request('/status');
+>>>>>>> origin/adminPanel
 }
 
-// Actual Energy level
+/**
+ * Get energy level
+ * @returns energy level
+ */
 export function getEnergyLevel() {
   return request('/level');
 }
 
-// Refresh energy level
+/**
+ * Refresh the energy level
+ * @returns the energy level
+ */
 export function refreshEnergyLevel() {
   return request('/level/refresh', 'POST');
 }
 
-// List of all services in quarantine
+/**
+ * Get all sites and services in quarantine
+ * @returns all sites and services in quarantine
+ */
 export function getQuarantine() {
   return request('/quarantine');
 }
 
-// Get a site
+/**
+ * Get a site and his stats
+ * @param siteId 
+ * @returns a site and his stats
+ */
 export function getSite(siteId: string) {
   return request(`/${siteId}`);
 }
@@ -121,26 +149,38 @@ export function releaseSite(siteId: string) {
 
 /** Requests that the backend starts a specific service. */
 export function startService(siteId: string, serviceId: string) {
+<<<<<<< HEAD
   return request<ManagedService>(
     `/${siteId}/services/${serviceId}/start`,
     'POST',
   );
+=======
+  return request(`/${siteId}/services/${serviceId}/start`, 'POST');
+>>>>>>> origin/adminPanel
 }
 
 /** Requests that the backend stops a specific service. */
 export function stopService(siteId: string, serviceId: string) {
+<<<<<<< HEAD
   return request<ManagedService>(
     `/${siteId}/services/${serviceId}/stop`,
     'POST',
   );
+=======
+  return request(`/${siteId}/services/${serviceId}/stop`, 'POST');
+>>>>>>> origin/adminPanel
 }
 
 /** Requests that the backend restarts a specific service. */
 export function restartService(siteId: string, serviceId: string) {
+<<<<<<< HEAD
   return request<ManagedService>(
     `/${siteId}/services/${serviceId}/restart`,
     'POST',
   );
+=======
+  return request(`/${siteId}/services/${serviceId}/restart`, 'POST');
+>>>>>>> origin/adminPanel
 }
 
 // Put a service in quarantine

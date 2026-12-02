@@ -1,6 +1,18 @@
 const API_URL = '/api/monitoring-server';
+<<<<<<< HEAD
 
 async function request<T>(endpoint: string, token: string): Promise<T> {
+=======
+
+/**
+ * Sends an HTTP GET request to the API with JWT authentication.
+ * @param endpoint 
+ * @param token JWT authentification
+ * @returns 
+ */
+async function request<T>(endpoint: string, token: string): Promise<T> {
+
+>>>>>>> origin/adminPanel
   const response = await fetch(`${API_URL}${endpoint}`, {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -15,22 +27,38 @@ async function request<T>(endpoint: string, token: string): Promise<T> {
   return response.json();
 }
 
-// CPU
+/**
+ * Get CPU usage
+ * @param token 
+ * @returns CPU usage
+ */
 export function getCpuUsage(token: string) {
   return request('/cpu', token);
 }
 
-// RAM
+/**
+ * Get RAM usage
+ * @param token 
+ * @returns RAM usage
+ */
 export function getRamUsage(token: string) {
   return request('/ram', token);
 }
 
-// Processes
+/**
+ * Get all Processes
+ * @param token 
+ * @returns all processes
+ */
 export function getProcesses(token: string) {
   return request('/process', token);
 }
 
-// Nginx network
+/**
+ * Get nginx stats
+ * @param token 
+ * @returns nginx stat
+ */
 export function getNginxNetwork(token: string) {
   return request('/nginx-network', token);
 }

@@ -1,21 +1,40 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { TimeSlot } from '../types/schedules.js';
+import { ConsoleLogger } from '@nestjs/common';
+import { StorageService, type JsonValue } from '../storage/storage.service.js';
 
 @Injectable()
 export class SchedulerService {
+  private readonly logger = new ConsoleLogger('SchedulerService');
   private activeSlots: TimeSlot[] = [
     { start: '08:00', end: '19:00', daysOfWeek: [1, 2, 3, 4, 5] },
   ];
 
+  constructor(
+    @Optional() private readonly storage: StorageService | null = null,
+  ) {
+    if (this.storage) {
+      this.activeSlots = this.storage.get(
+        'schedulerSlots',
+        this.activeSlots as unknown as JsonValue,
+      ) as unknown as TimeSlot[];
+    }
+  }
+
   getSlots(): TimeSlot[] {
-    return this.activeSlots;
+    return structuredClone(this.activeSlots);
   }
 
   updateSlots(newSlots: TimeSlot[]): void {
-    this.activeSlots = newSlots;
+    this.activeSlots = structuredClone(newSlots);
+    this.storage?.setNow(
+      'schedulerSlots',
+      this.activeSlots as unknown as JsonValue,
+    );
   }
 
   isCurrentlyActive(): boolean {
+    this.logger.log("Verification of the activity of the schedule");
     const now = new Date();
     const currentDay = now.getDay();
     const currentMinutes = now.getHours() * 60 + now.getMinutes();

@@ -1,0 +1,47 @@
+{
+  "0": {
+    "serveCache": "no",
+    "generateRequest": "no",
+    "regenerate": "no",
+    "preGenerate": "no",
+    "compressionMax": "no",
+    "offline": "no",
+    "stop": "yes"
+  },
+  "1": {
+    "serveCache": "yes",
+    "generateRequest": "no",
+    "regenerate": "no",
+    "preGenerate": "no",
+    "compressionMax": "no",
+    "offline": "no",
+    "stop": "no"
+  },
+  "2": {
+    "serveCache": "yes",
+    "generateRequest": "priority",
+    "regenerate": "no",
+    "preGenerate": "no",
+    "compressionMax": "no",
+    "offline": "no",
+    "stop": "no"
+  },
+  "3": {
+    "serveCache": "yes",
+    "generateRequest": "yes",
+    "regenerate": "no",
+    "preGenerate": "dropedLvlBatt",
+    "compressionMax": "no",
+    "offline": "no",
+    "stop": "no"
+  },
+  "4": {
+    "serveCache": "yes",
+    "generateRequest": "yes",
+    "regenerate": "yes",
+    "preGenerate": "yes",
+    "compressionMax": "yes",
+    "offline": "yes",
+    "stop": "no"
+  }
+}
