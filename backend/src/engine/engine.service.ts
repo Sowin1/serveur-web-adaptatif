@@ -54,7 +54,7 @@ export class EngineService
   private samples: number[] = [];
   private charging = false;
 
-   /**
+  /**
    * @param energy Gives the level and percentage read from the battery
    * @param deferred Queue of heavy jobs postponed until the energy comes back
    */
@@ -200,7 +200,7 @@ export class EngineService
   }
 
   /**
-   * @returns The services with their current "online" state 
+   * @returns The services with their current "online" state
    */
   getServices(): Service[] {
     return this.services;

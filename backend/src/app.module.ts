@@ -7,6 +7,7 @@ import { AppService } from './app.service.js';
 import { BatteryModule } from './battery/battery.module.js';
 import { BatteryAuthModule } from './battery-auth/battery-auth.module.js';
 import { SitesStatusModule } from './sites-status/sites-status.module.js';
+import { StorageModule } from './storage/storage.module.js';
 import { EngineService } from './engine/engine.service.js';
 import { StopService } from './stop/stop.service.js';
 import { APP_GUARD } from '@nestjs/core';
@@ -26,6 +27,7 @@ import { EnergyController } from './engine/energy.controller.js';
     BatteryModule,
     BatteryAuthModule,
     SitesStatusModule,
+    StorageModule,
   ],
   controllers: [AppController, EnergyController],
   providers: [

@@ -20,7 +20,7 @@ export class DeferredJobs {
 
   /**
    * Puts a heavy job in the waiting line.
-   * 
+   *
    * @param name Job name, used in the logs
    * @param run The job itself, called later by flush()
    */
@@ -28,7 +28,7 @@ export class DeferredJobs {
     this.queue.push({ name, run });
     this.logger.log(`Heavy job deferred: ${name}`);
   }
-  
+
   /**
    * Runs every waiting job, one at a time, in the order they were added.
    * The line is emptied first, so a job added during the flush waits for the next one.
