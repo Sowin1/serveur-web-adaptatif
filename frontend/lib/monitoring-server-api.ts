@@ -1,5 +1,6 @@
-const API_URL = "/api/monitoring-server";
+const API_URL = '/api/monitoring-server';
 
+<<<<<<< HEAD
 /**
  * Sends an HTTP GET request to the API with JWT authentication.
  * @param endpoint 
@@ -10,11 +11,14 @@ async function request<T>(
   endpoint: string,
   token: string
 ): Promise<T> {
+=======
+async function request<T>(endpoint: string, token: string): Promise<T> {
+>>>>>>> 927e59674b3dd8dcc890e0ce76d43aca2b76df53
   const response = await fetch(`${API_URL}${endpoint}`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
-    cache: "no-store",
+    cache: 'no-store',
   });
 
   if (!response.ok) {
@@ -30,7 +34,7 @@ async function request<T>(
  * @returns CPU usage
  */
 export function getCpuUsage(token: string) {
-  return request("/cpu", token);
+  return request('/cpu', token);
 }
 
 /**
@@ -39,7 +43,7 @@ export function getCpuUsage(token: string) {
  * @returns RAM usage
  */
 export function getRamUsage(token: string) {
-  return request("/ram", token);
+  return request('/ram', token);
 }
 
 /**
@@ -48,7 +52,7 @@ export function getRamUsage(token: string) {
  * @returns all processes
  */
 export function getProcesses(token: string) {
-  return request("/process", token);
+  return request('/process', token);
 }
 
 /**
@@ -57,5 +61,5 @@ export function getProcesses(token: string) {
  * @returns nginx stat
  */
 export function getNginxNetwork(token: string) {
-  return request("/nginx-network", token);
+  return request('/nginx-network', token);
 }

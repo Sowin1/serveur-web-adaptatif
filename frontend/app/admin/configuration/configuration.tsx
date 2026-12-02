@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useEffect, useState } from "react";
 
@@ -49,6 +49,7 @@ export default function Configuration() {
       } catch (error) {
         console.error("Erreur de récupération des données :", error);
       }
+
     }
   
     useEffect(() => {
@@ -57,14 +58,12 @@ export default function Configuration() {
 
   return (
     <div className="space-y-6 p-6">
-
       {/* En-tête */}
       <div>
-        <h1 className="text-3xl font-bold">
-          Configuration et contrôle
-        </h1>
+        <h1 className="text-3xl font-bold">Configuration et contrôle</h1>
         <p className="text-muted-foreground mt-1">
-          Gérez les services, leurs priorités et leurs horaires de fonctionnement.
+          Gérez les services, leurs priorités et leurs horaires de
+          fonctionnement.
         </p>
       </div>
 
@@ -147,3 +146,4 @@ export default function Configuration() {
     </div>
   )
 }
+

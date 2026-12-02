@@ -29,9 +29,6 @@ import { EnergyController } from './engine/energy.controller.js';
     BatteryAuthModule,
     MonitoringServerModule,
     SitesStatusModule,
-<<<<<<< HEAD
-    MonitoringServerModule,
-=======
     StorageModule,
   ],
   controllers: [AppController, EnergyController],
@@ -42,7 +39,6 @@ import { EnergyController } from './engine/energy.controller.js';
     RegenerationService,
     StopService,
     { provide: APP_GUARD, useClass: SurvivalGuard },
->>>>>>> dev
   ],
 })
 export class AppModule {}

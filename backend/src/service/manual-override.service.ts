@@ -44,6 +44,7 @@ export class ManualOverrideService {
   }
 
   resetOverride() {
+    this.logger.log("reset the service override")
     this.overrideState = {
       isOverridden: false,
       forcedMode: null,

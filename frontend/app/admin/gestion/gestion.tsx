@@ -1,63 +1,107 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from 'react';
 
+<<<<<<< HEAD
 import { getSitesStatus, getQuarantine } from "@/lib/site-api";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
+=======
+import { getSitesStatus, getQuarantine } from '@/lib/site-api';
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { RefreshCw, ShieldAlert } from 'lucide-react';
+
+interface Service {
+  id: string | number;
+  name: string;
+  minLevel?: number | string;
+  siteName?: string;
+  [key: string]: unknown;
+}
+
+interface Site {
+  id: string | number;
+  name: string;
+  services: Service[];
+  [key: string]: unknown;
+}
+>>>>>>> 927e59674b3dd8dcc890e0ce76d43aca2b76df53
 
 export default function Gestion() {
-  const [quarantine, setQuarantine] = useState<String[]>([]);
-  const [sites, setSites] = useState<any[]>([]);
-  const [servicesByLevel, setServicesByLevel] = useState<Record<string, any[]>>({});
+  const [quarantine, setQuarantine] = useState<string[]>([]);
+  const [sites, setSites] = useState<Site[]>([]);
+  const [servicesByLevel, setServicesByLevel] = useState<
+    Record<string, Service[]>
+  >({});
 
   const sortedLevels = Object.keys(servicesByLevel).sort((a, b) =>
-    a === "Non défini" ? 1 : b === "Non défini" ? -1 : Number(a) - Number(b)
+    a === 'Non défini' ? 1 : b === 'Non défini' ? -1 : Number(a) - Number(b),
   );
 
-  async function loadData() {
+  const loadData = useCallback(async () => {
     try {
       const results = await Promise.allSettled([
         getSitesStatus(),
         getQuarantine(),
-     ]);
+      ]);
 
-      if (results[0].status === "fulfilled") {
-        const data = results[0].value;
+      if (results[0].status === 'fulfilled') {
+        const data = results[0].value as Site[];
         setSites(data);
 
-        const grouped = data.flatMap((site: any) =>site.services.map((service: any) => ({...service,siteName: site.name,})))
-            .reduce((groups: Record<string, any[]>, service: any) => {
-              const level = String(service.minLevel ?? "Non défini");
-              (groups[level] ??= []).push(service);
-              return groups;
-            }, {});
+        const grouped = data
+          .flatMap((site) =>
+            site.services.map((service) => ({
+              ...service,
+              siteName: site.name,
+            })),
+          )
+          .reduce((groups: Record<string, Service[]>, service) => {
+            const level = String(service.minLevel ?? 'Non défini');
+            (groups[level] ??= []).push(service);
+            return groups;
+          }, {});
 
         setServicesByLevel(grouped);
       }
+<<<<<<< HEAD
       if (results[1].status === "fulfilled") {
         setQuarantine(results[1].value);
+=======
+      if (results[1].status === 'fulfilled') {
+        const quarantineData = results[1].value as Array<{
+          serviceName: string;
+        }>;
+        setQuarantine(quarantineData.map((item) => item.serviceName));
+>>>>>>> 927e59674b3dd8dcc890e0ce76d43aca2b76df53
       }
     } catch (error) {
-      console.error("Erreur de récupération des données :", error);
+      console.error('Erreur de récupération des données :', error);
     }
-  }
+  }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <div className="space-y-6 p-6">
-
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">
-            Gestion des services
-          </h1>
+          <h1 className="text-3xl font-bold">Gestion des services</h1>
           <p className="text-muted-foreground">
             Supervision des services exécutés sur la machine.
           </p>
@@ -76,7 +120,8 @@ export default function Gestion() {
             Tous les services
           </CardTitle>
           <CardDescription>
-            Services classés par niveau de priorité. Plus le niveau est bas, plus le service est prioritaire.
+            Services classés par niveau de priorité. Plus le niveau est bas,
+            plus le service est prioritaire.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -88,12 +133,13 @@ export default function Gestion() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 max-h-64 overflow-y-auto">
-                {servicesByLevel[level].map((service: any) => (
-                  <div key={`${service.siteName}-${service.id}`} className="flex items-center justify-between border-b pb-3 last:border-0">
+                {servicesByLevel[level].map((service) => (
+                  <div
+                    key={`${service.siteName}-${service.id}`}
+                    className="flex items-center justify-between border-b pb-3 last:border-0"
+                  >
                     <div className="space-y-1">
-                      <p className="font-medium">
-                        {service.name}
-                      </p>
+                      <p className="font-medium">{service.name}</p>
 
                       <p className="text-sm text-muted-foreground">
                         Site : {service.siteName}
@@ -113,28 +159,25 @@ export default function Gestion() {
           <CardTitle className="flex items-center gap-2">
             Tous les services
           </CardTitle>
-          <CardDescription>
-        État des services sur chaque site.
-          </CardDescription>
+          <CardDescription>État des services sur chaque site.</CardDescription>
         </CardHeader>
         <CardContent>
-          {sites.map((site: any) => (
-          <Card key={site.id} className="mb-4">
-            <CardHeader>
-              <CardTitle className="text-red-500">
-                {site.name}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 max-h-32 overflow-y-auto">
-              {site.services.map((service: any) => (
-                <div key={service.id} className="flex items-center justify-between border-b pb-3 last:border-0">
-                  <p className="font-medium">
-                    {service.name}
-                  </p>
-                </div>
+          {sites.map((site) => (
+            <Card key={site.id} className="mb-4">
+              <CardHeader>
+                <CardTitle className="text-red-500">{site.name}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 max-h-32 overflow-y-auto">
+                {site.services.map((service) => (
+                  <div
+                    key={service.id}
+                    className="flex items-center justify-between border-b pb-3 last:border-0"
+                  >
+                    <p className="font-medium">{service.name}</p>
+                  </div>
                 ))}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
           ))}
         </CardContent>
       </Card>
@@ -143,6 +186,7 @@ export default function Gestion() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-red-500">
+<<<<<<< HEAD
           Services en quarantaine
         </CardTitle>
         <CardDescription>
@@ -162,6 +206,21 @@ export default function Gestion() {
               </div>
             </div>
           ))}
+=======
+            <ShieldAlert className="h-5 w-5" />
+            Services en quarantaine
+          </CardTitle>
+          <CardDescription>
+            Services isolés ou placés en quarantaine.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="max-h-32 overflow-y-auto space-y-1">
+            {quarantine.map((name, index) => (
+              <p key={index}>{name}</p>
+            ))}
+          </div>
+>>>>>>> 927e59674b3dd8dcc890e0ce76d43aca2b76df53
         </CardContent>
       </Card>
     </div>
