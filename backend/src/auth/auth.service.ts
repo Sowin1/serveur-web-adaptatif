@@ -5,7 +5,11 @@ import { ConfigService } from '@nestjs/config';
 export class AuthService {
   constructor(private configService: ConfigService) {}
 
-  // Handle the login with only the password
+  /**
+   * Handle the login for admin
+   * @param password 
+   * @returns connected if login good
+   */
   async login(password: string) {
     const adminPassword = this.configService.get<string>('ADMIN_PASSWORD');
 

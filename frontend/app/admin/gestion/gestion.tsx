@@ -2,13 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-import { login } from "@/lib/battery-api";
-import { getSitesStatus, getQuarantine, quarantineService } from "@/lib/site-api";
+import { getSitesStatus, getQuarantine } from "@/lib/site-api";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Server, RefreshCw, ShieldAlert, CheckCircle, XCircle, Clock, Star } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 export default function Gestion() {
   const [quarantine, setQuarantine] = useState<String[]>([]);
@@ -40,7 +38,7 @@ export default function Gestion() {
         setServicesByLevel(grouped);
       }
       if (results[1].status === "fulfilled") {
-        setQuarantine(results[1].value.map((item: any) => item.serviceName));
+        setQuarantine(results[1].value);
       }
     } catch (error) {
       console.error("Erreur de récupération des données :", error);
@@ -141,24 +139,31 @@ export default function Gestion() {
         </CardContent>
       </Card>
 
-      {/* Quarantine */}
+      {/* Service in quarantine */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-red-500">
-            <ShieldAlert className="h-5 w-5" />
-            Services en quarantaine
-          </CardTitle>
-          <CardDescription>
-            Services isolés ou placés en quarantaine.
-          </CardDescription>
-        </CardHeader>          
-        <CardContent>
-            <div className="max-h-32 overflow-y-auto space-y-1">
-              {quarantine.map((name, index) => (<p key={index}>{name}</p>))}
+          Services en quarantaine
+        </CardTitle>
+        <CardDescription>
+          Services isolés ou placés en quarantaine.
+        </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 max-h-64 overflow-y-auto">
+          {quarantine.map((service: any, index: number) => (
+            <div key={index} className="flex items-center justify-between border-b pb-3 last:border-0">
+              <div className="space-y-1">
+                <p className="font-medium">
+                  {service.serviceName}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Site : {service.siteName}
+                </p>
+              </div>
             </div>
+          ))}
         </CardContent>
       </Card>
-
     </div>
   );
 }

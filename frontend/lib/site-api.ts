@@ -21,27 +21,43 @@ async function request<T>(
   return response.json();
 }
 
-// List of website and status
+/**
+ * Get all sites and their informations
+ * @returns all sites and their informations
+ */
 export function getSitesStatus() {
   return request("/status");
 }
 
-// Actual Energy level
+/**
+ * Get energy level
+ * @returns energy level
+ */
 export function getEnergyLevel() {
   return request("/level");
 }
 
-// Refresh energy level
+/**
+ * Refresh the energy level
+ * @returns the energy level
+ */
 export function refreshEnergyLevel() {
   return request("/level/refresh", "POST");
 }
 
-// List of all services in quarantine
+/**
+ * Get all sites and services in quarantine
+ * @returns all sites and services in quarantine
+ */
 export function getQuarantine() {
   return request("/quarantine");
 }
 
-// Get a site
+/**
+ * Get a site and his stats
+ * @param siteId 
+ * @returns a site and his stats
+ */
 export function getSite(siteId: string) {
   return request(`/${siteId}`);
 }

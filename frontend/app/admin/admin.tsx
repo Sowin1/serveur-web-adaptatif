@@ -45,6 +45,9 @@ export default function Admin() {
           getNginxNetwork(token),
           getSitesStatus(),
           getQuarantine(),
+          //quarantineService("portail","accueil",""),
+          //arantineService("portail","energie",""),
+          //arantineService("blog","articles",""),
         ]);
 
         // Battery
