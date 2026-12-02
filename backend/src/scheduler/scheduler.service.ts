@@ -1,21 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { TimeSlot } from '../types/schedules.js';
+import { ConsoleLogger } from '@nestjs/common';
 
 @Injectable()
 export class SchedulerService {
+  private readonly logger = new ConsoleLogger('SchedulerService');
   private activeSlots: TimeSlot[] = [
     { start: '08:00', end: '19:00', daysOfWeek: [1, 2, 3, 4, 5] },
   ];
 
   getSlots(): TimeSlot[] {
+    this.logger.log(SchedulerService);
     return this.activeSlots;
   }
 
   updateSlots(newSlots: TimeSlot[]): void {
+    this.logger.log(SchedulerService);
     this.activeSlots = newSlots;
   }
 
   isCurrentlyActive(): boolean {
+    this.logger.log(SchedulerService);
     const now = new Date();
     const currentDay = now.getDay();
     const currentMinutes = now.getHours() * 60 + now.getMinutes();

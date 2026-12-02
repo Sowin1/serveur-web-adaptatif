@@ -131,6 +131,7 @@ export default function Historique() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [severityFilter, setSeverityFilter] = useState("all");
 
+
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
       const matchesSearch =

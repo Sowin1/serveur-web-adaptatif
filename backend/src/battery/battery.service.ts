@@ -3,10 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { AxiosResponse } from 'axios';
+import { ConsoleLogger } from '@nestjs/common';
 
 @Injectable()
 export class BatteryService {
   private readonly baseUrl: string;
+  private readonly logger = new ConsoleLogger('BatteryService');
   private token: string | null = null;
   private tokenExpiration: number | null = null;
   constructor(
@@ -14,6 +16,7 @@ export class BatteryService {
     private readonly httpService: HttpService,
   ) {
     this.baseUrl = this.configService.get<string>('ENODE_URL')!;
+    this.logger.log(BatteryService);
   }
 
   /**
@@ -29,6 +32,7 @@ export class BatteryService {
     ) {
       await this.getEnodeToken();
     }
+    this.logger.log(BatteryService);
   }
 
   /**
@@ -76,6 +80,7 @@ export class BatteryService {
       console.error(e);
       throw e;
     }
+    this.logger.log(BatteryService);
   }
 
   /**
@@ -90,6 +95,7 @@ export class BatteryService {
         },
       }),
     );
+    this.logger.log(BatteryService);
 
     return res.data.data.map((battery: any) => ({
       id: battery.id,
@@ -106,6 +112,7 @@ export class BatteryService {
   async getBatteryInformation(idBattery: string): Promise<any> {
     try {
       await this.verifyToken();
+      this.logger.log(BatteryService);
       const res: AxiosResponse<any, any, {}, any> = await firstValueFrom(
         this.httpService.get(`${this.baseUrl}/batteries/${idBattery}`, {
           headers: { Authorization: `Bearer ${this.token}` },
@@ -128,6 +135,7 @@ export class BatteryService {
    */
   async getBatteryPercentage(idBattery: string): Promise<number> {
     const batteryData = await this.getBatteryInformation(idBattery);
+    this.logger.log(BatteryService);
     if (!batteryData) {
       throw new ServiceUnavailableException(
         'Cannot retrieve battery information',
@@ -142,6 +150,7 @@ export class BatteryService {
    */
   async getBatteryState(idBattery: string): Promise<string> {
     const batteryData = await this.getBatteryInformation(idBattery);
+    this.logger.log(BatteryService);
     if (!batteryData) {
       throw new ServiceUnavailableException(
         'Cannot retrieve battery information',
@@ -150,5 +159,7 @@ export class BatteryService {
     return batteryData.chargeState.status;
   }
 
-  async changeBatteryLevel(_idBattery: string, _level: number): Promise<void> {}
+  async changeBatteryLevel(_idBattery: string, _level: number): Promise<void> {
+    this.logger.log(BatteryService);
+  }
 }

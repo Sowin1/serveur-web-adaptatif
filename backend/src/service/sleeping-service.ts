@@ -1,8 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
+import { ConsoleLogger } from '@nestjs/common';
 
-export interface DormantServiceConfig {
+export interface SleepingServiceConfig {
   serviceName: string;
   lastAccessTime: number;
   inactivityThresholdMinutes: number;
@@ -10,9 +11,10 @@ export interface DormantServiceConfig {
 }
 
 @Injectable()
-export class DormantService {
-  private logger = new Logger(DormantService.name);
-  private services: DormantServiceConfig[] = [
+export class SleepingService {
+  private readonly loggers = new ConsoleLogger('SleepingService');
+  private logger = new Logger(SleepingService.name);
+  private services: SleepingServiceConfig[] = [
     {
       serviceName: 'blog-site',
       lastAccessTime: Date.now(),
@@ -28,12 +30,14 @@ export class DormantService {
   ];
 
   constructor() {
+    this.loggers.log(SleepingService);
     // Vérification automatique toutes les minutes
     setInterval(() => this.checkAndSleepServices(), 60 * 1000);
   }
 
   // Enregistrer une activité et réveiller le service si besoin
   recordActivity(serviceName: string) {
+    this.loggers.log(SleepingService);
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service) {
       service.lastAccessTime = Date.now();
@@ -45,6 +49,7 @@ export class DormantService {
 
   // Mettre en veille sécurisée SANS supprimer les données
   putServiceToSleep(serviceName: string) {
+    this.loggers.log(SleepingService);
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service && service.status === 'active') {
       service.status = 'sleeping';
@@ -72,11 +77,13 @@ export class DormantService {
           2,
         ),
       );
+      this.loggers.log(SleepingService);
     }
   }
 
   // Réveiller le service et restaurer l'état sans perte
   wakeUpService(serviceName: string) {
+    this.loggers.log(SleepingService);
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service) {
       service.status = 'active';
@@ -100,6 +107,7 @@ export class DormantService {
 
   // Vérification périodique de l'inactivité
   private checkAndSleepServices() {
+    this.loggers.log(SleepingService);
     const now = Date.now();
     this.services.forEach((service) => {
       if (service.status === 'active') {
@@ -112,7 +120,8 @@ export class DormantService {
     });
   }
 
-  getServicesStatus(): DormantServiceConfig[] {
+  getServicesStatus(): SleepingServiceConfig[] {
+    this.loggers.log(SleepingService);
     return this.services;
   }
 }

@@ -10,6 +10,7 @@ import { SERVICE_RUNNER } from './service-runner.js';
 import type { ServiceRef, ServiceRunner } from './service-runner.js';
 import { SITE_DEFINITIONS } from './sites.data.js';
 import { SITE_PRIORITIES } from './sites.types.js';
+import { ConsoleLogger } from '@nestjs/common';
 import type {
   Feature,
   OperatingLevel,
@@ -52,6 +53,7 @@ interface SiteState {
  */
 @Injectable()
 export class SitesStatusService {
+  private readonly loggers = new ConsoleLogger('SitesStatusService');
   private readonly logger = new Logger(SitesStatusService.name);
   private readonly sites: SiteState[];
   private level: OperatingLevel | null = null;
@@ -60,6 +62,7 @@ export class SitesStatusService {
     @Inject(SERVICE_RUNNER) private readonly runner: ServiceRunner,
     @Inject(SITE_DEFINITIONS) definitions: SiteDefinition[],
   ) {
+    this.loggers.log(SitesStatusService);
     this.sites = structuredClone(definitions).map((site) => ({
       ...site,
       priority: site.priority ?? 'normal',
@@ -77,6 +80,7 @@ export class SitesStatusService {
 
   /** Returns every site, sorted by priority (high, normal, low, minimal). */
   getSites(): Site[] {
+    this.loggers.log(SitesStatusService);
     return [...this.sites]
       .sort(
         (a, b) =>
@@ -86,8 +90,16 @@ export class SitesStatusService {
       .map((site) => this.toSite(site));
   }
 
+  /** Returns one service. Throws 404 if the site or the service does not exist. */
+  getService(siteId: string, serviceId: string): Service {
+    this.loggers.log(SitesStatusService);
+    const { service } = this.find(siteId, serviceId);
+    return this.toService(service);
+  }
+
   /** Returns the last operating level applied, or null if none yet. */
   getLevel(): OperatingLevel | null {
+    this.loggers.log(SitesStatusService);
     return this.level;
   }
 
@@ -97,6 +109,7 @@ export class SitesStatusService {
    * Admin decisions are kept until the level changes.
    */
   async applyLevel(level: OperatingLevel): Promise<Site[]> {
+    this.loggers.log(SitesStatusService);
     if (level !== this.level) {
       for (const site of this.sites) {
         for (const service of site.services) service.manual = false;
@@ -109,6 +122,7 @@ export class SitesStatusService {
 
   /** Returns one site. Throws 404 if it does not exist. */
   getSite(siteId: string): Site {
+    this.loggers.log(SitesStatusService);
     return this.toSite(this.findSite(siteId));
   }
 
@@ -117,6 +131,7 @@ export class SitesStatusService {
    * @param body { priority?: 'high' | 'normal' | 'low' | 'minimal', alwaysOn?: boolean }
    */
   async updateSite(siteId: string, body: unknown): Promise<Site[]> {
+    this.loggers.log(SitesStatusService);
     const site = this.findSite(siteId);
     const settings = this.parseSiteSettings(body);
     if (settings.alwaysOn !== undefined) {
@@ -131,6 +146,7 @@ export class SitesStatusService {
 
   /** Starts every service of a site, except the ones in quarantine. */
   async startSite(siteId: string): Promise<Site> {
+    this.loggers.log(SitesStatusService);
     const site = this.findSite(siteId);
     for (const service of site.services) {
       if (service.status === 'quarantine') continue;
@@ -142,6 +158,7 @@ export class SitesStatusService {
 
   /** Stops every service of a site, protected ones included (admin action). */
   async stopSite(siteId: string): Promise<Site> {
+    this.loggers.log(SitesStatusService);
     const site = this.findSite(siteId);
     for (const service of site.services) {
       service.manual = true;
@@ -152,6 +169,7 @@ export class SitesStatusService {
 
   /** Restarts every service of a site, quarantined ones included. */
   async restartSite(siteId: string): Promise<Site> {
+    this.loggers.log(SitesStatusService);
     const site = this.findSite(siteId);
     for (const service of site.services) {
       await this.relaunch(site, service);
@@ -164,6 +182,7 @@ export class SitesStatusService {
    * a failed check). A service that answers again goes back to active.
    */
   async refreshStatuses(): Promise<Site[]> {
+    this.loggers.log(SitesStatusService);
     for (const site of this.sites) {
       for (const service of site.services) {
         const watched =
@@ -190,6 +209,7 @@ export class SitesStatusService {
 
   /** Starts a service. Throws 409 if it is in quarantine. */
   async startService(siteId: string, serviceId: string): Promise<Service> {
+    this.loggers.log(SitesStatusService);
     const { site, service } = this.find(siteId, serviceId);
     if (service.status === 'quarantine') {
       throw new ConflictException(
@@ -210,6 +230,7 @@ export class SitesStatusService {
     serviceId: string,
     source: StopSource = 'admin',
   ): Promise<Service> {
+    this.loggers.log(SitesStatusService);
     const { site, service } = this.find(siteId, serviceId);
     if (source === 'auto' && (service.neverAutoStop || site.alwaysOn)) {
       throw new ConflictException(
@@ -222,12 +243,14 @@ export class SitesStatusService {
 
   /** Restarts a service and takes it out of quarantine. */
   async restartService(siteId: string, serviceId: string): Promise<Service> {
+    this.loggers.log(SitesStatusService);
     const { site, service } = this.find(siteId, serviceId);
     return this.relaunch(site, service);
   }
 
   /** Lists every service currently in quarantine, with the reason. */
   getQuarantine(): QuarantinedService[] {
+    this.loggers.log(SitesStatusService);
     return this.sites.flatMap((site) =>
       site.services
         .filter((service) => service.quarantine !== null)
@@ -250,6 +273,7 @@ export class SitesStatusService {
     serviceId: string,
     body?: unknown,
   ): Promise<Service> {
+    this.loggers.log(SitesStatusService);
     const { site, service } = this.find(siteId, serviceId);
     const reason = this.parseReason(body);
     if (service.status === 'quarantine') {
@@ -266,6 +290,7 @@ export class SitesStatusService {
    * @param body { reason?: string } (200 characters max)
    */
   async quarantineSite(siteId: string, body?: unknown): Promise<Site> {
+    this.loggers.log(SitesStatusService);
     const site = this.findSite(siteId);
     const reason = this.parseReason(body);
     const targets = site.services.filter((s) => s.status !== 'quarantine');
@@ -282,6 +307,7 @@ export class SitesStatusService {
 
   /** Takes every quarantined service of a site out of quarantine. */
   releaseSite(siteId: string): Site {
+    this.loggers.log(SitesStatusService);
     const site = this.findSite(siteId);
     const targets = site.services.filter((s) => s.status === 'quarantine');
     if (targets.length === 0) {
@@ -298,6 +324,7 @@ export class SitesStatusService {
    * starts it or the energy level changes.
    */
   releaseService(siteId: string, serviceId: string): Service {
+    this.loggers.log(SitesStatusService);
     const { site, service } = this.find(siteId, serviceId);
     if (service.status !== 'quarantine') {
       throw new ConflictException(`Service ${serviceId} is not in quarantine`);
@@ -320,6 +347,7 @@ export class SitesStatusService {
     serviceId: string,
     settings: unknown,
   ): Service {
+    this.loggers.log(SitesStatusService);
     const { service } = this.find(siteId, serviceId);
     const parsed = this.parseSettings(settings);
     if (parsed.priority !== undefined) service.priority = parsed.priority;
@@ -334,6 +362,7 @@ export class SitesStatusService {
     site: SiteState,
     service: ServiceState,
   ): Promise<Service> {
+    this.loggers.log(SitesStatusService);
     try {
       await this.runner.start(this.ref(site, service));
       service.status = 'active';
@@ -346,6 +375,7 @@ export class SitesStatusService {
 
   /** Stops a service through the runner and records a failure if it fails. */
   private async halt(site: SiteState, service: ServiceState): Promise<Service> {
+    this.loggers.log(SitesStatusService);
     if (service.status === 'stopped' || service.status === 'quarantine') {
       return this.toService(service);
     }
@@ -363,6 +393,7 @@ export class SitesStatusService {
     site: SiteState,
     service: ServiceState,
   ): Promise<Service> {
+    this.loggers.log(SitesStatusService);
     if (service.status === 'active' || service.status === 'error') {
       await this.runner.stop(this.ref(site, service)).catch(() => undefined);
     }
@@ -376,6 +407,7 @@ export class SitesStatusService {
     site: SiteState,
     level: OperatingLevel,
   ): Promise<void> {
+    this.loggers.log(SitesStatusService);
     for (const feature of site.features) {
       feature.enabled = level >= feature.minLevel;
     }
@@ -395,6 +427,7 @@ export class SitesStatusService {
 
   /** Validates the body of updateSite. Throws 400 if it is invalid. */
   private parseSiteSettings(body: unknown): SiteSettings {
+    this.loggers.log(SitesStatusService);
     if (typeof body !== 'object' || body === null) {
       throw new BadRequestException('Body must be a JSON object');
     }
@@ -426,6 +459,7 @@ export class SitesStatusService {
     cause: QuarantineCause,
     error: unknown,
   ): Promise<void> {
+    this.loggers.log(SitesStatusService);
     service.failures += 1;
     service.failureCause = cause;
     service.lastError =
@@ -444,6 +478,7 @@ export class SitesStatusService {
     cause: QuarantineCause,
     detail: string | null,
   ): Promise<void> {
+    this.loggers.log(SitesStatusService);
     service.status = 'quarantine';
     service.quarantine = {
       cause,
@@ -464,6 +499,7 @@ export class SitesStatusService {
 
   /** Reads the optional quarantine reason. Throws 400 if it is invalid. */
   private parseReason(body: unknown): string | null {
+    this.loggers.log(SitesStatusService);
     if (body === undefined || body === null || body === '') return null;
     if (typeof body !== 'object') {
       throw new BadRequestException('Body must be a JSON object');
@@ -480,6 +516,7 @@ export class SitesStatusService {
 
   /** Resets the failure count and removes the quarantine information. */
   private clearQuarantine(service: ServiceState): void {
+    this.loggers.log(SitesStatusService);
     service.failures = 0;
     service.lastError = null;
     service.failureCause = null;
@@ -488,6 +525,7 @@ export class SitesStatusService {
 
   /** Validates the body of updateSettings. Throws 400 if it is invalid. */
   private parseSettings(settings: unknown): ServiceSettings {
+    this.loggers.log(SitesStatusService);
     if (typeof settings !== 'object' || settings === null) {
       throw new BadRequestException('Body must be a JSON object');
     }
@@ -508,6 +546,7 @@ export class SitesStatusService {
 
   /** Finds a site or throws 404. */
   private findSite(siteId: string): SiteState {
+    this.loggers.log(SitesStatusService);
     const site = this.sites.find((s) => s.id === siteId);
     if (!site) throw new NotFoundException(`Site ${siteId} not found`);
     return site;
@@ -518,6 +557,7 @@ export class SitesStatusService {
     siteId: string,
     serviceId: string,
   ): { site: SiteState; service: ServiceState } {
+    this.loggers.log(SitesStatusService);
     const site = this.findSite(siteId);
     const service = site.services.find((s) => s.id === serviceId);
     if (!service) {
@@ -529,11 +569,13 @@ export class SitesStatusService {
   }
 
   private ref(site: SiteState, service: ServiceState): ServiceRef {
+    this.loggers.log(SitesStatusService);
     return { siteId: site.id, serviceId: service.id, route: service.route };
   }
 
   /** Converts the internal state to the API format (hides internal fields). */
   private toService(service: ServiceState): Service {
+    this.loggers.log(SitesStatusService);
     const {
       manual: _manual,
       lastError: _lastError,
@@ -545,6 +587,7 @@ export class SitesStatusService {
 
   /** Converts a site to the API format. A site is active if one service runs. */
   private toSite(site: SiteState): Site {
+    this.loggers.log(SitesStatusService);
     const services = site.services.map((service) => this.toService(service));
     return {
       id: site.id,
