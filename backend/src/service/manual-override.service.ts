@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ManualOverrideConfig } from '../types/manual-override.js';
+import { StorageService, type JsonValue } from '../storage/storage.service.js';
 
 @Injectable()
 export class ManualOverrideService {
@@ -10,6 +11,17 @@ export class ManualOverrideService {
     expiresAt: null,
     reason: '',
   };
+
+  constructor(
+    @Optional() private readonly storage: StorageService | null = null,
+  ) {
+    if (this.storage) {
+      this.overrideState = this.storage.get(
+        'manualOverride',
+        this.overrideState as unknown as JsonValue,
+      ) as unknown as ManualOverrideConfig;
+    }
+  }
 
   setOverride(
     isOverridden: boolean,
@@ -25,6 +37,7 @@ export class ManualOverrideService {
       expiresAt,
       reason,
     };
+    this.persist();
     this.logger.warn(
       `Activation manuelle exceptionnelle déclenchée ! Mode forcé : ${forcedMode} (Raison : ${reason})`,
     );
@@ -40,7 +53,7 @@ export class ManualOverrideService {
         this.resetOverride();
       }
     }
-    return this.overrideState;
+    return structuredClone(this.overrideState);
   }
 
   resetOverride() {
@@ -50,5 +63,13 @@ export class ManualOverrideService {
       expiresAt: null,
       reason: '',
     };
+    this.persist();
+  }
+
+  private persist(): void {
+    this.storage?.setNow(
+      'manualOverride',
+      this.overrideState as unknown as JsonValue,
+    );
   }
 }

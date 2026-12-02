@@ -15,6 +15,7 @@ import type { ServiceRef, ServiceRunner } from './service-runner.js';
 import { SITE_DEFINITIONS } from './sites.data.js';
 import { STATE_BACKUP } from '../tasks/state-backup.service.js';
 import type { StateBackupService } from '../tasks/state-backup.service.js';
+import { StorageService, type JsonValue } from '../storage/storage.service.js';
 import { DEFAULT_SITE_PRIORITY, SITE_PRIORITIES } from './sites.types.js';
 import type {
   Feature,
@@ -53,6 +54,7 @@ interface SavedSite {
   id: string;
   priority: SitePriority;
   alwaysOn: boolean;
+  features?: Feature[];
   services: {
     id: string;
     priority: boolean;
@@ -60,7 +62,17 @@ interface SavedSite {
     minLevel: OperatingLevel;
     failures: number;
     quarantine: QuarantineInfo | null;
+    status?: ServiceDefinition['status'];
+    manual?: boolean;
+    startedAt?: number | null;
+    lastError?: string | null;
+    failureCause?: QuarantineCause | null;
   }[];
+}
+
+interface SavedSitesState {
+  level: OperatingLevel | null;
+  sites: SavedSite[];
 }
 
 interface SiteState {
@@ -91,6 +103,8 @@ export class SitesStatusService implements OnApplicationBootstrap {
     @Optional()
     @Inject(STATE_BACKUP)
     backup: StateBackupService | null = null,
+    @Optional()
+    private readonly storage: StorageService | null = null,
   ) {
     this.sites = structuredClone(definitions).map((site) => ({
       ...site,
@@ -110,6 +124,16 @@ export class SitesStatusService implements OnApplicationBootstrap {
       snapshot: () => this.snapshot(),
       restore: (data) => this.restore(data),
     });
+    if (this.storage) {
+      const saved = this.storage.get('sites', {
+        level: this.level,
+        sites: this.snapshot(),
+      } as unknown as JsonValue) as unknown as SavedSitesState;
+      this.level = OPERATING_LEVELS.includes(saved?.level as OperatingLevel)
+        ? saved.level
+        : null;
+      this.restore(saved?.sites);
+    }
   }
 
   /** Applies the initial state (the nginx configuration, when enabled) at startup. */
@@ -393,13 +417,14 @@ export class SitesStatusService implements OnApplicationBootstrap {
       if (this.level !== null) {
         await this.applyLevelToService(site, service, this.level);
       }
-      await this.sync();
     }
+    await this.sync();
     return this.toService(service);
   }
 
   /** Pushes the current state to the sink (the nginx configuration) when there is one. */
   private async sync(): Promise<void> {
+    this.persist();
     if (!this.sink) return;
     try {
       await this.sink.publish(this.servedSites());
@@ -525,6 +550,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
       id: site.id,
       priority: site.priority,
       alwaysOn: site.alwaysOn,
+      features: site.features.map((feature) => ({ ...feature })),
       services: site.services.map((service) => ({
         id: service.id,
         priority: service.priority,
@@ -532,6 +558,11 @@ export class SitesStatusService implements OnApplicationBootstrap {
         minLevel: service.minLevel,
         failures: service.failures,
         quarantine: service.quarantine,
+        status: service.status,
+        manual: service.manual,
+        startedAt: service.startedAt,
+        lastError: service.lastError,
+        failureCause: service.failureCause,
       })),
     }));
   }
@@ -550,6 +581,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
         site.priority = saved.priority as SitePriority;
       }
       if (typeof saved.alwaysOn === 'boolean') site.alwaysOn = saved.alwaysOn;
+      if (Array.isArray(saved.features)) site.features = saved.features;
       for (const entry of Array.isArray(saved.services) ? saved.services : []) {
         const service = site.services.find((s) => s.id === entry?.id);
         if (!service) continue;
@@ -560,6 +592,33 @@ export class SitesStatusService implements OnApplicationBootstrap {
         }
         if (OPERATING_LEVELS.includes(entry.minLevel)) {
           service.minLevel = entry.minLevel;
+        }
+        if (Number.isInteger(entry.failures) && entry.failures >= 0) {
+          service.failures = entry.failures;
+        }
+        if (
+          entry.status === 'active' ||
+          entry.status === 'stopped' ||
+          entry.status === 'error' ||
+          entry.status === 'quarantine'
+        ) {
+          service.status = entry.status;
+        }
+        if (typeof entry.manual === 'boolean') service.manual = entry.manual;
+        if (typeof entry.startedAt === 'number' || entry.startedAt === null) {
+          service.startedAt = entry.startedAt;
+        }
+        if (typeof entry.lastError === 'string' || entry.lastError === null) {
+          service.lastError = entry.lastError;
+        }
+        if (
+          entry.failureCause === 'start' ||
+          entry.failureCause === 'stop' ||
+          entry.failureCause === 'health' ||
+          entry.failureCause === 'manual' ||
+          entry.failureCause === null
+        ) {
+          service.failureCause = entry.failureCause;
         }
         const quarantine = entry.quarantine;
         if (
@@ -578,6 +637,13 @@ export class SitesStatusService implements OnApplicationBootstrap {
         }
       }
     }
+  }
+
+  private persist(): void {
+    this.storage?.setNow('sites', {
+      level: this.level,
+      sites: this.snapshot(),
+    } as unknown as JsonValue);
   }
 
   /** Validates the body of updateSite. Throws 400 if it is invalid. */
