@@ -15,6 +15,12 @@ INSTALLATION_DIR="$(realpath -e "$INSTALLATION_DIR")"
 
 NODE_PATH="$(command -v node)"
 
+JOURNAL_SYSTEM_MAX_USE="100M"
+JOURNAL_MAX_RETENTION="7d"
+SERVICE_RESTART_DELAY="5s"
+SERVICE_START_LIMIT_BURST="5"
+SERVICE_START_LIMIT_INTERVAL="60s"
+
 # Move environment file
 
 mv "$INSTALLATION_DIR/.env" "$PROJECT_DIR/.env"
@@ -25,12 +31,23 @@ cd "$PROJECT_DIR"
 pnpm --filter frontend build
 pnpm --filter backend build
 
+install -d -m 0755 /etc/systemd/journald.conf.d
+tee /etc/systemd/journald.conf.d/serveur-web-adaptatif.conf > /dev/null <<EOF
+[Journal]
+SystemMaxUse=$JOURNAL_SYSTEM_MAX_USE
+MaxRetentionSec=$JOURNAL_MAX_RETENTION
+EOF
+
+systemctl restart systemd-journald
+
 # Configure backend systemd service
 
 tee /etc/systemd/system/backend.service > /dev/null <<EOF
 [Unit]
 Description=NestJS Backend
 After=network.target
+StartLimitBurst=$SERVICE_START_LIMIT_BURST
+StartLimitIntervalSec=$SERVICE_START_LIMIT_INTERVAL
 
 [Service]
 Type=simple
@@ -39,8 +56,8 @@ WorkingDirectory=$PROJECT_DIR/backend
 ExecStart=$NODE_PATH dist/main.js
 Environment=NODE_ENV=production
 EnvironmentFile=$PROJECT_DIR/.env
-Restart=on-failure
-RestartSec=5
+Restart=always
+RestartSec=$SERVICE_RESTART_DELAY
 
 [Install]
 WantedBy=multi-user.target
@@ -52,6 +69,8 @@ tee /etc/systemd/system/frontend.service > /dev/null <<EOF
 [Unit]
 Description=NextJS Frontend
 After=network.target backend.service
+StartLimitBurst=$SERVICE_START_LIMIT_BURST
+StartLimitIntervalSec=$SERVICE_START_LIMIT_INTERVAL
 
 [Service]
 Type=simple
@@ -60,8 +79,8 @@ WorkingDirectory=$PROJECT_DIR/frontend
 ExecStart=$NODE_PATH node_modules/next/dist/bin/next start -p 3001 -H 127.0.0.1
 Environment=NODE_ENV=production
 EnvironmentFile=$PROJECT_DIR/.env
-Restart=on-failure
-RestartSec=5
+Restart=always
+RestartSec=$SERVICE_RESTART_DELAY
 
 [Install]
 WantedBy=multi-user.target
@@ -81,7 +100,7 @@ server {
     server_name _;
 
     location /api/ {
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:3000/innovant/;
         proxy_http_version 1.1;
 
         proxy_set_header Host $host;
@@ -142,7 +161,6 @@ rm -rf frontend/app \
        frontend/postcss.config.mjs \
        frontend/next-env.d.ts
 
-# Remove installation files
 
 rm -rf "$INSTALLATION_DIR"
 

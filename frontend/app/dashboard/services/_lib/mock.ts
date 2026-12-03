@@ -1,10 +1,10 @@
-import type { Site } from './types';
+import type { OptimizationTask, Site } from './types';
 
 export const MOCK_SITES: Site[] = [
   {
     id: 'portail',
     name: "Portail d'accueil",
-    priority: 1,
+    priority: 2,
     alwaysOn: false,
     active: true,
     services: [
@@ -90,7 +90,7 @@ export const MOCK_SITES: Site[] = [
       },
       {
         id: 'commentaires',
-        name: 'Comments',
+        name: 'Commentaires',
         route: '/api/commentaires',
         status: 'active',
         active: true,
@@ -115,7 +115,7 @@ export const MOCK_SITES: Site[] = [
   {
     id: 'carto',
     name: 'Cartographie',
-    priority: 3,
+    priority: 2,
     alwaysOn: false,
     active: false,
     services: [
@@ -140,5 +140,96 @@ export const MOCK_SITES: Site[] = [
         minLevel: 3,
       },
     ],
+  },
+];
+
+export const MOCK_TASKS: OptimizationTask[] = [
+  {
+    id: 'sauvegarde',
+    name: 'Sauvegarde de l’état des services',
+    description:
+      'Enregistre l’état des sites et des tâches, rechargé au redémarrage du serveur.',
+    minLevel: 2,
+    essential: true,
+    durationMs: 2 * 60_000,
+    intervalMs: 15 * 60_000,
+    priority: 1,
+    heavy: false,
+    status: 'pending',
+    progress: 0,
+    runs: 0,
+    startedAt: null,
+    finishedAt: null,
+    lastError: null,
+    lastResult: null,
+    forced: false,
+    simulated: false,
+    nextRunAt: null,
+  },
+  {
+    id: 'compression',
+    name: 'Compression des pages et ressources',
+    description:
+      'Pré-compresse le HTML, le CSS, le JavaScript et le SVG des sites pour que nginx les envoie déjà compressés.',
+    minLevel: 4,
+    essential: false,
+    durationMs: 10 * 60_000,
+    intervalMs: 6 * 60 * 60_000,
+    priority: 2,
+    heavy: true,
+    status: 'pending',
+    progress: 0,
+    runs: 0,
+    startedAt: null,
+    finishedAt: null,
+    lastError: null,
+    lastResult: null,
+    forced: false,
+    simulated: false,
+    nextRunAt: null,
+  },
+  {
+    id: 'audit',
+    name: 'Audit d’écoconception',
+    description:
+      'Mesure le poids et le nombre de requêtes de chaque page des sites.',
+    minLevel: 4,
+    essential: false,
+    durationMs: 3 * 60_000,
+    intervalMs: 24 * 60 * 60_000,
+    priority: 3,
+    heavy: true,
+    status: 'pending',
+    progress: 0,
+    runs: 0,
+    startedAt: null,
+    finishedAt: null,
+    lastError: null,
+    lastResult: null,
+    forced: false,
+    simulated: false,
+    nextRunAt: null,
+  },
+  {
+    id: 'journaux',
+    name: 'Nettoyage des journaux',
+    description:
+      'Supprime les journaux système, les sauvegardes et les rapports de plus de 7 jours.',
+    minLevel: 3,
+    essential: false,
+    durationMs: 60_000,
+    intervalMs: 24 * 60 * 60_000,
+    priority: 4,
+    heavy: false,
+    status: 'pending',
+    progress: 0,
+    runs: 0,
+    startedAt: null,
+    finishedAt: null,
+    lastError: null,
+    lastResult: null,
+    forced: false,
+    simulated: false,
+    nextRunAt: null,
   },
 ];

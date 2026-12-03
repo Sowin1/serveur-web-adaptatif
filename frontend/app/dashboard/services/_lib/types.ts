@@ -11,6 +11,17 @@ export interface QuarantineInfo {
   since: string;
 }
 
+export interface TimeSlot {
+  start: string;
+  end: string;
+  daysOfWeek?: number[];
+}
+
+export interface ScheduleConfig {
+  enabled: boolean;
+  slots: TimeSlot[];
+}
+
 export type OperatingLevel = 0 | 1 | 2 | 3 | 4;
 
 export interface Service {
@@ -24,6 +35,7 @@ export interface Service {
   failures: number;
   minLevel: OperatingLevel;
   quarantine: QuarantineInfo | null;
+  schedule?: ScheduleConfig;
 }
 
 export interface Feature {
@@ -33,10 +45,16 @@ export interface Feature {
   minLevel: OperatingLevel;
 }
 
+export type SitePriority = 1 | 2 | 3 | 4;
+
+export const SITE_PRIORITIES: SitePriority[] = [1, 2, 3, 4];
+
+export const DEFAULT_SITE_PRIORITY: SitePriority = 2;
+
 export interface Site {
   id: string;
   name: string;
-  priority: number;
+  priority: SitePriority;
   alwaysOn: boolean;
   active: boolean;
   services: Service[];
@@ -61,11 +79,46 @@ export interface EnergyStatus {
 }
 
 export interface SiteSettings {
-  priority?: number;
+  priority?: SitePriority;
   alwaysOn?: boolean;
 }
 
 export interface ServiceSettings {
   priority?: boolean;
   neverAutoStop?: boolean;
+  minLevel?: OperatingLevel;
+  schedule?: ScheduleConfig;
+}
+
+export type TaskStatus =
+  'pending' | 'running' | 'suspended' | 'paused' | 'done' | 'failed';
+
+export interface TaskDefinition {
+  id: string;
+  name: string;
+  description: string;
+  minLevel: OperatingLevel;
+  essential: boolean;
+  durationMs: number;
+  intervalMs: number | null;
+}
+
+export interface OptimizationTask extends TaskDefinition {
+  priority: number;
+  heavy: boolean;
+  status: TaskStatus;
+  progress: number;
+  runs: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  lastError: string | null;
+  lastResult: string | null;
+  forced: boolean;
+  simulated: boolean;
+  nextRunAt: string | null;
+}
+
+export interface TaskSettings {
+  priority?: number;
+  essential?: boolean;
 }

@@ -193,7 +193,7 @@ secrets/
 
 # Local uploads / generated files
 uploads/
-storage/
+/storage/
 
 # ============================================================
 # NetBeans
@@ -204,3 +204,8 @@ nbdist/
 nbactions.xml
 nb-configuration.xml
 .nb-gradle/
+
+backend/error-tracker.json
+backend/restart-tracker.json
+/projectNeeds.json
+frontend/next-env.d.ts

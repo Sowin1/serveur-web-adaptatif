@@ -7,9 +7,21 @@ import type {
   QuarantineInfo,
   ServiceStatus,
   Site,
+  SitePriority,
 } from '../_lib/types';
 
 export type SiteAction = 'start' | 'stop' | 'restart';
+
+const SITES_URL = (process.env.NEXT_PUBLIC_SITES_URL || '').replace(/\/$/, '');
+
+export function siteUrl(siteId: string): string {
+  return `${SITES_URL}/${siteId}/`;
+}
+
+export function serviceUrl(siteId: string, route: string | null): string {
+  if (!route || route === '/') return siteUrl(siteId);
+  return `${SITES_URL}/${siteId}${route.replace(/\/$/, '')}/`;
+}
 
 export const STATUS_TEXT: Record<
   ServiceStatus,
@@ -43,6 +55,20 @@ const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
   minute: '2-digit',
 });
 
+export const PRIORITY_LABELS: Record<SitePriority, string> = {
+  1: 'Prioritaire',
+  2: 'Normale',
+  3: 'Basse',
+  4: 'Très basse',
+};
+
+export const PRIORITY_GROUPS: Record<SitePriority, string> = {
+  1: 'Sites prioritaires',
+  2: 'Priorité normale',
+  3: 'Priorité basse',
+  4: 'Priorité très basse',
+};
+
 export function siteState(site: Site): 'running' | 'partial' | 'stopped' {
   const running = site.services.filter((s) => s.active).length;
   if (running === 0) return 'stopped';
@@ -70,6 +96,10 @@ export function describeLevel(status: EnergyStatus | null): string {
   }
   parts.push(`mode ${LEVEL_LABELS[status.level]}`);
   return parts.join(' · ');
+}
+
+export function formatDate(iso: string): string {
+  return DATE_FORMAT.format(new Date(iso));
 }
 
 export function describeQuarantine(quarantine: QuarantineInfo): string {
@@ -101,6 +131,31 @@ export function TextButton({
     >
       {children}
     </button>
+  );
+}
+
+export function ExternalLink({
+  href,
+  label,
+  className = 'text-sm text-neutral-500',
+  children,
+}: {
+  href: string;
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className={`${className} underline-offset-4 hover:text-neutral-900 hover:underline`}
+    >
+      {children}
+    </a>
   );
 }
 

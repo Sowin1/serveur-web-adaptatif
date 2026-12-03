@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { EnergyLevelService } from './energy-level.service.js';
 import { SitesStatusService } from './sites-status.service.js';
+import { StorageService } from '../storage/storage.service.js';
 import type {
   EnergyStatus,
   QuarantinedService,
@@ -14,7 +15,19 @@ export class SitesStatusController {
   constructor(
     private readonly sitesStatusService: SitesStatusService,
     private readonly energyLevelService: EnergyLevelService,
+    private readonly storageService: StorageService,
   ) {}
+
+  @Get('history')
+  getHistory() {
+    return this.storageService.get('history', []);
+  }
+
+  @Post('history')
+  async addHistory(@Body() body: { message: string }) {
+    await this.storageService.addHistory(body.message);
+    return { success: true };
+  }
 
   /** List of every site with its services, after a health check. */
   @Get('status')
@@ -26,6 +39,15 @@ export class SitesStatusController {
   @Get('level')
   getLevel(): EnergyStatus {
     return this.energyLevelService.getStatus();
+  }
+
+  /** Returns the state/details of a specific service. */
+  @Get(':siteId/services/:serviceId')
+  getService(
+    @Param('siteId') siteId: string,
+    @Param('serviceId') serviceId: string,
+  ): Service {
+    return this.sitesStatusService.getService(siteId, serviceId);
   }
 
   /** Reads the battery now and applies the level. */
@@ -47,7 +69,7 @@ export class SitesStatusController {
     return this.sitesStatusService.getSite(siteId);
   }
 
-  /** Changes the priority and/or alwaysOn setting of a site. */
+  /** Changes the priority (1 to 4) and/or alwaysOn of a site. */
   @Post(':siteId/settings')
   @HttpCode(200)
   updateSite(
@@ -146,14 +168,14 @@ export class SitesStatusController {
     return this.sitesStatusService.releaseService(siteId, serviceId);
   }
 
-  /** Changes the priority and/or neverAutoStop flags of a service. */
+  /** Changes the priority, neverAutoStop and/or minLevel of a service. */
   @Post(':siteId/services/:serviceId/settings')
   @HttpCode(200)
   updateSettings(
     @Param('siteId') siteId: string,
     @Param('serviceId') serviceId: string,
     @Body() body: unknown,
-  ): Service {
+  ): Promise<Service> {
     return this.sitesStatusService.updateSettings(siteId, serviceId, body);
   }
 }

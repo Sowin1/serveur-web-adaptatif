@@ -1,37 +1,49 @@
-import type { Service, Site } from '../_lib/types';
+import type { OperatingLevel, Service, Site } from '../_lib/types';
 import {
   Checkbox,
   describeQuarantine,
   describeSite,
+  ExternalLink,
+  PRIORITY_LABELS,
   QuarantineForm,
+  serviceUrl,
   SiteActions,
+  siteUrl,
   STATUS_TEXT,
   TextButton,
 } from './ui';
 import type { SiteAction } from './ui';
 
+const MIN_LEVELS: { value: OperatingLevel; label: string }[] = [
+  { value: 0, label: 'Toujours' },
+  { value: 1, label: 'Survie' },
+  { value: 2, label: 'Économie' },
+  { value: 3, label: 'Normal' },
+  { value: 4, label: 'Abondance' },
+];
+
 export function SiteTab({
   site,
-  total,
   disabled,
   onBack,
   onAlwaysOn,
   onSiteAction,
   onToggleRunning,
   onToggleNeverStop,
+  onMinLevel,
   onRelease,
   onQuarantineService,
   onQuarantineSite,
   onReleaseSite,
 }: {
   site: Site;
-  total: number;
   disabled: boolean;
   onBack: () => void;
   onAlwaysOn: (alwaysOn: boolean) => void;
   onSiteAction: (action: SiteAction) => void;
   onToggleRunning: (service: Service, running: boolean) => void;
   onToggleNeverStop: (service: Service, neverAutoStop: boolean) => void;
+  onMinLevel: (service: Service, minLevel: OperatingLevel) => void;
   onRelease: (service: Service) => void;
   onQuarantineService: (service: Service, reason: string) => void;
   onQuarantineSite: (reason: string) => void;
@@ -55,7 +67,16 @@ export function SiteTab({
         <div>
           <h2 className="text-2xl font-medium text-neutral-900">{site.name}</h2>
           <p className="mt-1 text-sm text-neutral-500">
-            {describeSite(site)} · Priorité {site.priority} sur {total}
+            {describeSite(site)} · Priorité{' '}
+            {PRIORITY_LABELS[site.priority].toLowerCase()}
+          </p>
+          <p className="mt-2">
+            <ExternalLink
+              href={siteUrl(site.id)}
+              label={`Ouvrir le site ${site.name} dans un nouvel onglet`}
+            >
+              Voir le site ↗
+            </ExternalLink>
           </p>
         </div>
         <SiteActions site={site} disabled={disabled} onAction={onSiteAction} />
@@ -122,10 +143,16 @@ export function SiteTab({
                         </span>
                       )}
                       {service.route && (
-                        <span className="font-mono text-xs text-neutral-400">
-                          {' '}
-                          · {service.route}
-                        </span>
+                        <>
+                          <span className="text-neutral-400"> · </span>
+                          <ExternalLink
+                            href={serviceUrl(site.id, service.route)}
+                            label={`Ouvrir ${service.name} dans un nouvel onglet`}
+                            className="font-mono text-xs text-neutral-400"
+                          >
+                            {service.route} ↗
+                          </ExternalLink>
+                        </>
                       )}
                     </p>
                   </div>
@@ -146,6 +173,26 @@ export function SiteTab({
                     >
                       Ne jamais arrêter automatiquement
                     </Checkbox>
+                    <label className="inline-flex items-center gap-2 text-sm text-neutral-600">
+                      Tourne à partir du mode
+                      <select
+                        value={service.minLevel}
+                        disabled={disabled}
+                        onChange={(e) =>
+                          onMinLevel(
+                            service,
+                            Number(e.target.value) as OperatingLevel,
+                          )
+                        }
+                        className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm text-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {MIN_LEVELS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
                 </div>
 

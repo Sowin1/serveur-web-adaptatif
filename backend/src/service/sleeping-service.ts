@@ -1,8 +1,13 @@
-import { Injectable, Logger } from '@nestjs/common';
-import * as fs from 'fs';
-import * as path from 'path';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnApplicationShutdown,
+  Optional,
+} from '@nestjs/common';
+import { StorageService, type JsonValue } from '../storage/storage.service.js';
 
-export interface DormantServiceConfig {
+export interface SleepingServiceConfig {
   serviceName: string;
   lastAccessTime: number;
   inactivityThresholdMinutes: number;
@@ -10,9 +15,9 @@ export interface DormantServiceConfig {
 }
 
 @Injectable()
-export class DormantService {
-  private logger = new Logger(DormantService.name);
-  private services: DormantServiceConfig[] = [
+export class SleepingService implements OnApplicationShutdown {
+  private logger = new Logger(SleepingService.name);
+  private services: SleepingServiceConfig[] = [
     {
       serviceName: 'blog-site',
       lastAccessTime: Date.now(),
@@ -26,24 +31,43 @@ export class DormantService {
       status: 'active',
     },
   ];
+  private readonly timer: ReturnType<typeof setInterval>;
 
-  constructor() {
+  constructor(
+    @Optional()
+    @Inject(StorageService)
+    private readonly storage: StorageService | null = null,
+  ) {
+    if (this.storage) {
+      this.services = this.storage.get(
+        'sleepingServices',
+        this.services as unknown as JsonValue,
+      ) as unknown as SleepingServiceConfig[];
+    }
     // Vérification automatique toutes les minutes
-    setInterval(() => this.checkAndSleepServices(), 60 * 1000);
+    this.timer = setInterval(() => this.checkAndSleepServices(), 60 * 1000);
+    this.timer.unref();
   }
 
-  // Enregistrer une activité et réveiller le service si besoin
+  onApplicationShutdown(): void {
+    clearInterval(this.timer);
+  }
+
+  // Record an activity and wake up the service if necessary
   recordActivity(serviceName: string) {
+    this.logger.log('Recording an activity');
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service) {
       service.lastAccessTime = Date.now();
       if (service.status === 'sleeping') {
         this.wakeUpService(serviceName);
+      } else {
+        this.persist();
       }
     }
   }
 
-  // Mettre en veille sécurisée SANS supprimer les données
+  // Enter secure sleep mode without deleting data
   putServiceToSleep(serviceName: string) {
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service && service.status === 'active') {
@@ -52,30 +76,11 @@ export class DormantService {
         `Mise en veille du service : ${serviceName}. Les données sont préservées.`,
       );
 
-      // Sauvegarde de l'état sur disque pour garantir aucune suppression de données
-      const stateBackupPath = path.join(
-        process.cwd(),
-        `backups/${serviceName}-state.json`,
-      );
-      fs.mkdirSync(path.dirname(stateBackupPath), { recursive: true });
-
-      fs.writeFileSync(
-        stateBackupPath,
-        JSON.stringify(
-          {
-            serviceName,
-            status: 'sleeping',
-            savedAt: new Date().toISOString(),
-            dataPreserved: true, // Garantit qu'aucun fichier/donnée utilisateur n'est effacé
-          },
-          null,
-          2,
-        ),
-      );
+      this.persist();
     }
   }
 
-  // Réveiller le service et restaurer l'état sans perte
+  // Wake up the service and restore the state without loss
   wakeUpService(serviceName: string) {
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service) {
@@ -85,21 +90,13 @@ export class DormantService {
         `Réveil du service : ${serviceName}. Restauration des données...`,
       );
 
-      const stateBackupPath = path.join(
-        process.cwd(),
-        `backups/${serviceName}-state.json`,
-      );
-      if (fs.existsSync(stateBackupPath)) {
-        const savedState = JSON.parse(fs.readFileSync(stateBackupPath, 'utf8'));
-        this.logger.log(
-          `État restauré avec succès pour ${savedState.serviceName}, aucune donnée perdue.`,
-        );
-      }
+      this.persist();
     }
   }
 
-  // Vérification périodique de l'inactivité
+  // Periodic inactivity check
   private checkAndSleepServices() {
+    this.logger.log('Verification in period of the activity');
     const now = Date.now();
     this.services.forEach((service) => {
       if (service.status === 'active') {
@@ -112,7 +109,14 @@ export class DormantService {
     });
   }
 
-  getServicesStatus(): DormantServiceConfig[] {
-    return this.services;
+  getServicesStatus(): SleepingServiceConfig[] {
+    return structuredClone(this.services);
+  }
+
+  private persist(): void {
+    this.storage?.setNow(
+      'sleepingServices',
+      this.services as unknown as JsonValue,
+    );
   }
 }

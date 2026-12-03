@@ -50,6 +50,10 @@ inputs:
     required: false
     default: 'ADMIN_PASSWORD'
 
+  STORAGE_FILE_PATH:
+    description: 'STORAGE_FILE_PATH'
+    required: true
+
 runs:
   using: "composite"
   steps:
@@ -64,6 +68,7 @@ runs:
         ENODE_CLIENT_SECRET_VALUE: ${{ inputs.ENODE_CLIENT_SECRET }}
         JWT_SECRET_VALUE: ${{ inputs.JWT_SECRET }}
         ADMIN_PASSWORD_VALUE: ${{ inputs.ADMIN_PASSWORD }}
+        STORAGE_FILE_PATH_VALUE: ${{ inputs.STORAGE_FILE_PATH }}
 
       run: |
         echo "ENODE_URL=$ENODE_URL_VALUE" >> .env
@@ -74,3 +79,4 @@ runs:
         echo "ENODE_CLIENT_SECRET=$ENODE_CLIENT_SECRET_VALUE" >> .env
         echo "JWT_SECRET=$JWT_SECRET_VALUE" >> .env
         echo "ADMIN_PASSWORD=$ADMIN_PASSWORD_VALUE" >> .env
+        echo "STORAGE_FILE_PATH=$STORAGE_FILE_PATH_VALUE" >> .env

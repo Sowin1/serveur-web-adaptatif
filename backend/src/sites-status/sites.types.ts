@@ -1,3 +1,5 @@
+import type { ScheduleConfig } from '../types/schedules.js';
+
 /** State of a service. 'error' = failed less than MAX_FAILURES times. */
 export type ServiceStatus = 'active' | 'stopped' | 'error' | 'quarantine';
 
@@ -30,6 +32,7 @@ export interface Service {
   failures: number;
   minLevel: OperatingLevel;
   quarantine: QuarantineInfo | null;
+  schedule: ScheduleConfig;
 }
 
 /** A feature of a site (images, videos...), enabled from minLevel. */
@@ -41,13 +44,25 @@ export interface Feature {
 }
 
 /**
- * A site as returned by the API. priority 1 is the most important site,
+ * Priority of a site, from the most to the least important:
+ * 1 high (prioritaire), 2 normal, 3 low (basse), 4 minimal (très basse).
+ */
+export type SitePriority = 1 | 2 | 3 | 4;
+
+/** Site priorities, from the most (1) to the least (4) important. */
+export const SITE_PRIORITIES: SitePriority[] = [1, 2, 3, 4];
+
+/** Priority given to a site that does not set one in sites.data.ts. */
+export const DEFAULT_SITE_PRIORITY: SitePriority = 2;
+
+/**
+ * A site as returned by the API. Sites are sorted by priority (1 first),
  * alwaysOn keeps its services running even on low battery.
  */
 export interface Site {
   id: string;
   name: string;
-  priority: number;
+  priority: SitePriority;
   alwaysOn: boolean;
   active: boolean;
   services: Service[];
@@ -87,16 +102,19 @@ export interface ServiceDefinition {
 export interface SiteDefinition {
   id: string;
   name: string;
+  priority?: SitePriority;
   services: ServiceDefinition[];
   features: Feature[];
 }
 
 export interface SiteSettings {
-  priority?: number;
+  priority?: SitePriority;
   alwaysOn?: boolean;
 }
 
 export interface ServiceSettings {
   priority?: boolean;
   neverAutoStop?: boolean;
+  minLevel?: OperatingLevel;
+  schedule?: ScheduleConfig;
 }
