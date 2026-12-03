@@ -1,0 +1,324 @@
+{
+  "sites": {
+    "level": 2,
+    "sites": [
+      {
+        "id": "portail",
+        "priority": 2,
+        "alwaysOn": false,
+        "features": [
+          {
+            "id": "images",
+            "name": "Images",
+            "enabled": false,
+            "minLevel": 3
+          },
+          {
+            "id": "images-hd",
+            "name": "Images Haute Définition",
+            "enabled": false,
+            "minLevel": 3
+          },
+          {
+            "id": "videos",
+            "name": "Vidéos",
+            "enabled": false,
+            "minLevel": 3
+          },
+          {
+            "id": "recherche",
+            "name": "Recherche",
+            "enabled": true,
+            "minLevel": 2
+          }
+        ],
+        "services": [
+          {
+            "id": "accueil",
+            "priority": true,
+            "neverAutoStop": true,
+            "minLevel": 1,
+            "schedule": {
+              "enabled": false,
+              "slots": []
+            },
+            "failures": 0,
+            "quarantine": null,
+            "status": "active",
+            "manual": false,
+            "startedAt": 1796287373484,
+            "lastError": null,
+            "failureCause": null
+          },
+          {
+            "id": "energie",
+            "priority": true,
+            "neverAutoStop": true,
+            "minLevel": 1,
+            "schedule": {
+              "enabled": false,
+              "slots": []
+            },
+            "failures": 0,
+            "quarantine": null,
+            "status": "active",
+            "manual": false,
+            "startedAt": 1796287373484,
+            "lastError": null,
+            "failureCause": null
+          },
+          {
+            "id": "urgence",
+            "priority": true,
+            "neverAutoStop": true,
+            "minLevel": 1,
+            "schedule": {
+              "enabled": false,
+              "slots": []
+            },
+            "failures": 0,
+            "quarantine": null,
+            "status": "active",
+            "manual": false,
+            "startedAt": 1796287373484,
+            "lastError": null,
+            "failureCause": null
+          },
+          {
+            "id": "galerie",
+            "priority": false,
+            "neverAutoStop": false,
+            "minLevel": 3,
+            "schedule": {
+              "enabled": false,
+              "slots": []
+            },
+            "failures": 0,
+            "quarantine": null,
+            "status": "stopped",
+            "manual": false,
+            "startedAt": null,
+            "lastError": null,
+            "failureCause": null
+          }
+        ]
+      },
+      {
+        "id": "blog",
+        "priority": 2,
+        "alwaysOn": false,
+        "features": [
+          {
+            "id": "images",
+            "name": "Images",
+            "enabled": false,
+            "minLevel": 3
+          },
+          {
+            "id": "videos",
+            "name": "Vidéos",
+            "enabled": false,
+            "minLevel": 3
+          },
+          {
+            "id": "traitements",
+            "name": "Traitement Lourd",
+            "enabled": false,
+            "minLevel": 3
+          }
+        ],
+        "services": [
+          {
+            "id": "articles",
+            "priority": false,
+            "neverAutoStop": false,
+            "minLevel": 2,
+            "schedule": {
+              "enabled": false,
+              "slots": []
+            },
+            "failures": 0,
+            "quarantine": null,
+            "status": "active",
+            "manual": false,
+            "startedAt": 1796287373484,
+            "lastError": null,
+            "failureCause": null
+          },
+          {
+            "id": "commentaires",
+            "priority": false,
+            "neverAutoStop": false,
+            "minLevel": 2,
+            "schedule": {
+              "enabled": false,
+              "slots": []
+            },
+            "failures": 0,
+            "quarantine": null,
+            "status": "active",
+            "manual": false,
+            "startedAt": 1796287373484,
+            "lastError": null,
+            "failureCause": null
+          }
+        ]
+      },
+      {
+        "id": "carto",
+        "priority": 2,
+        "alwaysOn": false,
+        "features": [
+          {
+            "id": "itineraire",
+            "name": "Calcul d'Itinéraire",
+            "enabled": false,
+            "minLevel": 3
+          }
+        ],
+        "services": [
+          {
+            "id": "carte",
+            "priority": false,
+            "neverAutoStop": false,
+            "minLevel": 3,
+            "schedule": {
+              "enabled": false,
+              "slots": []
+            },
+            "failures": 0,
+            "quarantine": null,
+            "status": "stopped",
+            "manual": false,
+            "startedAt": null,
+            "lastError": null,
+            "failureCause": null
+          }
+        ]
+      }
+    ]
+  },
+  "tasks": {
+    "level": 2,
+    "tasks": [
+      {
+        "id": "sauvegarde",
+        "priority": 1,
+        "essential": true,
+        "status": "done",
+        "progress": 100,
+        "runs": 2,
+        "finishedAt": "2026-12-03T09:02:41.458Z",
+        "lastError": null,
+        "lastResult": null,
+        "startedAt": "2026-12-03T09:02:13.439Z",
+        "nextRunAt": "2026-12-03T09:17:41.458Z",
+        "forced": false
+      },
+      {
+        "id": "compression",
+        "priority": 2,
+        "essential": false,
+        "status": "pending",
+        "progress": 0,
+        "runs": 0,
+        "finishedAt": null,
+        "lastError": null,
+        "lastResult": null,
+        "startedAt": null,
+        "nextRunAt": null,
+        "forced": false
+      },
+      {
+        "id": "audit",
+        "priority": 3,
+        "essential": false,
+        "status": "pending",
+        "progress": 0,
+        "runs": 0,
+        "finishedAt": null,
+        "lastError": null,
+        "lastResult": null,
+        "startedAt": null,
+        "nextRunAt": null,
+        "forced": false
+      },
+      {
+        "id": "journaux",
+        "priority": 4,
+        "essential": false,
+        "status": "pending",
+        "progress": 0,
+        "runs": 0,
+        "finishedAt": null,
+        "lastError": null,
+        "lastResult": null,
+        "startedAt": null,
+        "nextRunAt": null,
+        "forced": false
+      }
+    ]
+  },
+  "energyStatus": {
+    "level": 2,
+    "label": "Economy",
+    "percentage": 36,
+    "charging": true,
+    "batteryId": "913dac78-9e4a-4990-a613-e11c8696cf4d",
+    "updatedAt": "2026-12-03T09:05:54.333Z",
+    "error": null
+  },
+  "engine": {
+    "services": [
+      {
+        "name": "/home",
+        "priority": 1,
+        "visited": 120,
+        "online": true
+      },
+      {
+        "name": "/catalog",
+        "priority": 2,
+        "visited": 80,
+        "online": true
+      },
+      {
+        "name": "/contact",
+        "priority": 2,
+        "visited": 30,
+        "online": true
+      },
+      {
+        "name": "/monthly-report.pdf",
+        "priority": 3,
+        "visited": 5,
+        "online": false
+      }
+    ],
+    "level": 2,
+    "levelSince": 1796287378559,
+    "samples": [
+      36
+    ],
+    "charging": true
+  },
+  "cachePages": [
+    {
+      "path": "/home",
+      "status": "fresh",
+      "visits": 120
+    },
+    {
+      "path": "/catalog",
+      "status": "to_regenerate",
+      "visits": 80
+    },
+    {
+      "path": "/contact",
+      "status": "fresh",
+      "visits": 30
+    }
+  ],
+  "regenerationQueue": [],
+  "history": []
+}

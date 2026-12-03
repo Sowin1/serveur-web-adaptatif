@@ -31,9 +31,14 @@ export default function Navbar() {
         {isLoading ? (
           <></>
         ) : isAdmin ? (
-          <li>
-            <Link href="/dashboard/documentation">Docu</Link>
-          </li>
+          <>
+            <li>
+              <Link href="/dashboard/documentation">Docu</Link>
+            </li>
+            <li>
+              <Link href="/admin/configuration">Paramètres</Link>
+            </li>
+          </>
         ) : (
           <></>
         )}
