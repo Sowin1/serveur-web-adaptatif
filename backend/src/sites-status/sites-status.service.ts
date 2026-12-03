@@ -6,6 +6,7 @@ import {
   Logger,
   NotFoundException,
   OnApplicationBootstrap,
+  OnApplicationShutdown,
   Optional,
 } from '@nestjs/common';
 import { SERVICE_RUNNER } from './service-runner.js';
@@ -16,6 +17,7 @@ import { SITE_DEFINITIONS } from './sites.data.js';
 import { STATE_BACKUP } from '../tasks/state-backup.service.js';
 import type { StateBackupService } from '../tasks/state-backup.service.js';
 import { StorageService, type JsonValue } from '../storage/storage.service.js';
+import type { ScheduleConfig, TimeSlot } from '../types/schedules.js';
 import { DEFAULT_SITE_PRIORITY, SITE_PRIORITIES } from './sites.types.js';
 import type {
   Feature,
@@ -40,6 +42,7 @@ const OPERATING_LEVELS: OperatingLevel[] = [0, 1, 2, 3, 4];
 export const MAX_FAILURES = 3;
 
 interface ServiceState extends ServiceDefinition {
+  schedule: ScheduleConfig;
   failures: number;
   manual: boolean;
   /** When the service was last started (ms), to skip its first health checks. */
@@ -60,6 +63,7 @@ interface SavedSite {
     priority: boolean;
     neverAutoStop: boolean;
     minLevel: OperatingLevel;
+    schedule?: ScheduleConfig;
     failures: number;
     quarantine: QuarantineInfo | null;
     status?: ServiceDefinition['status'];
@@ -89,10 +93,13 @@ interface SiteState {
  * action on them: start, stop, priority, energy level and quarantine.
  */
 @Injectable()
-export class SitesStatusService implements OnApplicationBootstrap {
+export class SitesStatusService
+  implements OnApplicationBootstrap, OnApplicationShutdown
+{
   private readonly logger = new Logger(SitesStatusService.name);
   private readonly sites: SiteState[];
   private level: OperatingLevel | null = null;
+  private scheduleTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(
     @Inject(SERVICE_RUNNER) private readonly runner: ServiceRunner,
@@ -104,6 +111,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
     @Inject(STATE_BACKUP)
     backup: StateBackupService | null = null,
     @Optional()
+    @Inject(StorageService)
     private readonly storage: StorageService | null = null,
   ) {
     this.sites = structuredClone(definitions).map((site) => ({
@@ -112,6 +120,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
       alwaysOn: false,
       services: site.services.map((service) => ({
         ...service,
+        schedule: { enabled: false, slots: [] },
         failures: 0,
         manual: false,
         startedAt: service.status === 'active' ? Date.now() : null,
@@ -139,10 +148,19 @@ export class SitesStatusService implements OnApplicationBootstrap {
   /** Applies the initial state (the nginx configuration, when enabled) at startup. */
   async onApplicationBootstrap(): Promise<void> {
     await this.sync();
+    await this.applySchedules();
+    this.scheduleTimer = setInterval(() => void this.applySchedules(), 60_000);
+    this.scheduleTimer.unref();
+  }
+
+  onApplicationShutdown(): void {
+    if (this.scheduleTimer) clearInterval(this.scheduleTimer);
+    this.scheduleTimer = null;
   }
 
   /** Returns every site, sorted by priority (1 first, 4 last). */
   getSites(): Site[] {
+    this.logger.log('Every sites by priorities');
     return [...this.sites]
       .sort((a, b) => a.priority - b.priority)
       .map((site) => this.toSite(site));
@@ -150,12 +168,14 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Returns one service. Throws 404 if the site or the service does not exist. */
   getService(siteId: string, serviceId: string): Service {
+    this.logger.log('Returning one service');
     const { service } = this.find(siteId, serviceId);
     return this.toService(service);
   }
 
   /** Returns the last operating level applied, or null if none yet. */
   getLevel(): OperatingLevel | null {
+    this.logger.log('Returning the last operating level applied');
     return this.level;
   }
 
@@ -165,6 +185,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
    * Admin decisions are kept until the level changes.
    */
   async applyLevel(level: OperatingLevel): Promise<Site[]> {
+    this.logger.log('Applying an operating level to every site');
     if (level !== this.level) {
       for (const site of this.sites) {
         for (const service of site.services) service.manual = false;
@@ -178,6 +199,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Returns one site. Throws 404 if it does not exist. */
   getSite(siteId: string): Site {
+    this.logger.log('Returning the website');
     return this.toSite(this.findSite(siteId));
   }
 
@@ -186,6 +208,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
    * @param body { priority?: 1 | 2 | 3 | 4, alwaysOn?: boolean }
    */
   async updateSite(siteId: string, body: unknown): Promise<Site[]> {
+    this.logger.log('Priority changes');
     const site = this.findSite(siteId);
     const settings = this.parseSiteSettings(body);
     if (settings.alwaysOn !== undefined) {
@@ -201,6 +224,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Starts every service of a site, except the ones in quarantine. */
   async startSite(siteId: string): Promise<Site> {
+    this.logger.log('Starting every service of the site');
     const site = this.findSite(siteId);
     for (const service of site.services) {
       if (service.status === 'quarantine') continue;
@@ -213,6 +237,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Stops every service of a site, protected ones included (admin action). */
   async stopSite(siteId: string): Promise<Site> {
+    this.logger.log('Stopping every service of a site');
     const site = this.findSite(siteId);
     for (const service of site.services) {
       service.manual = true;
@@ -224,6 +249,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Restarts every service of a site, quarantined ones included. */
   async restartSite(siteId: string): Promise<Site> {
+    this.logger.log('Restart every service of a site');
     const site = this.findSite(siteId);
     for (const service of site.services) {
       await this.relaunch(site, service);
@@ -237,6 +263,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
    * a failed check). A service that answers again goes back to active.
    */
   async refreshStatuses(): Promise<Site[]> {
+    this.logger.log('Runs on running services');
     for (const site of this.sites) {
       for (const service of site.services) {
         const watched =
@@ -264,6 +291,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Starts a service. Throws 409 if it is in quarantine. */
   async startService(siteId: string, serviceId: string): Promise<Service> {
+    this.logger.log('Start a service');
     const { site, service } = this.find(siteId, serviceId);
     if (service.status === 'quarantine') {
       throw new ConflictException(
@@ -285,6 +313,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
     serviceId: string,
     source: StopSource = 'admin',
   ): Promise<Service> {
+    this.logger.log('Stopping a service');
     const { site, service } = this.find(siteId, serviceId);
     if (source === 'auto' && (service.neverAutoStop || site.alwaysOn)) {
       throw new ConflictException(
@@ -299,6 +328,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Restarts a service and takes it out of quarantine. */
   async restartService(siteId: string, serviceId: string): Promise<Service> {
+    this.logger.log('Restart a service');
     const { site, service } = this.find(siteId, serviceId);
     await this.relaunch(site, service);
     await this.sync();
@@ -307,6 +337,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Lists every service currently in quarantine, with the reason. */
   getQuarantine(): QuarantinedService[] {
+    this.logger.log('List of every sites in quarantine');
     return this.sites.flatMap((site) =>
       site.services
         .filter((service) => service.quarantine !== null)
@@ -329,6 +360,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
     serviceId: string,
     body?: unknown,
   ): Promise<Service> {
+    this.logger.log('Puts a service in quarantine');
     const { site, service } = this.find(siteId, serviceId);
     const reason = this.parseReason(body);
     if (service.status === 'quarantine') {
@@ -346,6 +378,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
    * @param body { reason?: string } (200 characters max)
    */
   async quarantineSite(siteId: string, body?: unknown): Promise<Site> {
+    this.logger.log('Put every service of a site in quarantine');
     const site = this.findSite(siteId);
     const reason = this.parseReason(body);
     const targets = site.services.filter((s) => s.status !== 'quarantine');
@@ -363,6 +396,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Takes every quarantined service of a site out of quarantine. */
   releaseSite(siteId: string): Site {
+    this.logger.log('Brings quarantined service out of this');
     const site = this.findSite(siteId);
     const targets = site.services.filter((s) => s.status === 'quarantine');
     if (targets.length === 0) {
@@ -405,6 +439,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
     serviceId: string,
     settings: unknown,
   ): Promise<Service> {
+    this.logger.log('Priority changes');
     const { site, service } = this.find(siteId, serviceId);
     const parsed = this.parseSettings(settings);
     if (parsed.priority !== undefined) service.priority = parsed.priority;
@@ -414,12 +449,88 @@ export class SitesStatusService implements OnApplicationBootstrap {
     if (parsed.minLevel !== undefined) {
       service.minLevel = parsed.minLevel;
       service.manual = false;
-      if (this.level !== null) {
-        await this.applyLevelToService(site, service, this.level);
-      }
+    }
+    if (parsed.schedule !== undefined) {
+      service.schedule = parsed.schedule;
+      service.manual = false;
+    }
+    if (
+      this.level !== null &&
+      (parsed.minLevel !== undefined || parsed.schedule !== undefined)
+    ) {
+      await this.applyLevelToService(site, service, this.level);
+    } else if (
+      parsed.schedule !== undefined &&
+      service.schedule.enabled &&
+      !this.isScheduleActive(service.schedule) &&
+      !service.neverAutoStop &&
+      !site.alwaysOn
+    ) {
+      await this.halt(site, service);
     }
     await this.sync();
     return this.toService(service);
+  }
+
+  /** Applies configured schedules regularly, including across time boundaries. */
+  private async applySchedules(): Promise<void> {
+    let hasEnabledSchedule = false;
+    for (const site of this.sites) {
+      for (const service of site.services) {
+        if (!service.schedule.enabled) continue;
+        hasEnabledSchedule = true;
+
+        if (!this.isScheduleActive(service.schedule)) {
+          if (!service.neverAutoStop && !site.alwaysOn) {
+            service.manual = false;
+            await this.halt(site, service);
+          }
+          continue;
+        }
+
+        if (!service.manual && this.level !== null) {
+          await this.applyLevelToService(site, service, this.level);
+        }
+      }
+    }
+    if (hasEnabledSchedule) await this.sync();
+  }
+
+  /** Tests a weekly schedule using the server's local time and weekday. */
+  private isScheduleActive(
+    schedule: ScheduleConfig,
+    now: Date = new Date(),
+  ): boolean {
+    if (!schedule.enabled) return true;
+
+    const currentDay = now.getDay();
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    return schedule.slots.some((slot) => {
+      const start = this.timeToMinutes(slot.start);
+      const end = this.timeToMinutes(slot.end);
+      const days = slot.daysOfWeek;
+      const appliesOn = (day: number) =>
+        days === undefined || days.includes(day);
+
+      if (start < end) {
+        return (
+          appliesOn(currentDay) &&
+          currentMinutes >= start &&
+          currentMinutes < end
+        );
+      }
+
+      const previousDay = (currentDay + 6) % 7;
+      return (
+        (appliesOn(currentDay) && currentMinutes >= start) ||
+        (appliesOn(previousDay) && currentMinutes < end)
+      );
+    });
+  }
+
+  private timeToMinutes(value: string): number {
+    const [hours, minutes] = value.split(':').map(Number);
+    return hours * 60 + minutes;
   }
 
   /** Pushes the current state to the sink (the nginx configuration) when there is one. */
@@ -472,6 +583,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
     site: SiteState,
     service: ServiceState,
   ): Promise<Service> {
+    this.logger.log('Forcing start of the service');
     try {
       await this.runner.start(this.ref(site, service));
       service.status = 'active';
@@ -485,6 +597,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Stops a service through the runner and records a failure if it fails. */
   private async halt(site: SiteState, service: ServiceState): Promise<Service> {
+    this.logger.log('Forcing stop of the service');
     if (service.status === 'stopped' || service.status === 'quarantine') {
       return this.toService(service);
     }
@@ -502,6 +615,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
     site: SiteState,
     service: ServiceState,
   ): Promise<Service> {
+    this.logger.log('Stopping and restarting the service');
     if (service.status === 'active' || service.status === 'error') {
       await this.runner.stop(this.ref(site, service)).catch(() => undefined);
     }
@@ -515,6 +629,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
     site: SiteState,
     level: OperatingLevel,
   ): Promise<void> {
+    this.logger.log('Apllying the operating level to a single site');
     for (const feature of site.features) {
       feature.enabled = level >= feature.minLevel;
     }
@@ -533,6 +648,12 @@ export class SitesStatusService implements OnApplicationBootstrap {
     service: ServiceState,
     level: OperatingLevel,
   ): Promise<void> {
+    if (service.schedule.enabled && !this.isScheduleActive(service.schedule)) {
+      if (!service.neverAutoStop && !site.alwaysOn) {
+        await this.halt(site, service);
+      }
+      return;
+    }
     const allowed = site.alwaysOn || level >= service.minLevel;
     if (
       allowed &&
@@ -556,6 +677,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
         priority: service.priority,
         neverAutoStop: service.neverAutoStop,
         minLevel: service.minLevel,
+        schedule: service.schedule,
         failures: service.failures,
         quarantine: service.quarantine,
         status: service.status,
@@ -592,6 +714,9 @@ export class SitesStatusService implements OnApplicationBootstrap {
         }
         if (OPERATING_LEVELS.includes(entry.minLevel)) {
           service.minLevel = entry.minLevel;
+        }
+        if (this.isValidSchedule(entry.schedule)) {
+          service.schedule = structuredClone(entry.schedule);
         }
         if (Number.isInteger(entry.failures) && entry.failures >= 0) {
           service.failures = entry.failures;
@@ -648,6 +773,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Validates the body of updateSite. Throws 400 if it is invalid. */
   private parseSiteSettings(body: unknown): SiteSettings {
+    this.logger.log('Validate the update');
     if (typeof body !== 'object' || body === null) {
       throw new BadRequestException('Body must be a JSON object');
     }
@@ -679,6 +805,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
     cause: QuarantineCause,
     error: unknown,
   ): Promise<void> {
+    this.logger.log('If failure the site go to quarantine');
     service.failures += 1;
     service.failureCause = cause;
     service.lastError =
@@ -717,6 +844,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Reads the optional quarantine reason. Throws 400 if it is invalid. */
   private parseReason(body: unknown): string | null {
+    this.logger.log('Quarantine reason');
     if (body === undefined || body === null || body === '') return null;
     if (typeof body !== 'object') {
       throw new BadRequestException('Body must be a JSON object');
@@ -733,6 +861,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Resets the failure count and removes the quarantine information. */
   private clearQuarantine(service: ServiceState): void {
+    this.logger.log('Failure reseted');
     service.failures = 0;
     service.lastError = null;
     service.failureCause = null;
@@ -741,20 +870,22 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Validates the body of updateSettings. Throws 400 if it is invalid. */
   private parseSettings(settings: unknown): ServiceSettings {
+    this.logger.log('Validate the body');
     if (typeof settings !== 'object' || settings === null) {
       throw new BadRequestException('Body must be a JSON object');
     }
-    const { priority, neverAutoStop, minLevel } = settings as Record<
+    const { priority, neverAutoStop, minLevel, schedule } = settings as Record<
       string,
       unknown
     >;
     if (
       priority === undefined &&
       neverAutoStop === undefined &&
-      minLevel === undefined
+      minLevel === undefined &&
+      schedule === undefined
     ) {
       throw new BadRequestException(
-        'Body must contain priority, neverAutoStop or minLevel',
+        'Body must contain priority, neverAutoStop, minLevel or schedule',
       );
     }
     if (priority !== undefined && typeof priority !== 'boolean') {
@@ -769,15 +900,112 @@ export class SitesStatusService implements OnApplicationBootstrap {
     ) {
       throw new BadRequestException('minLevel must be 0, 1, 2, 3 or 4');
     }
+    const parsedSchedule =
+      schedule === undefined ? undefined : this.parseSchedule(schedule);
     return {
       priority,
       neverAutoStop,
       minLevel: minLevel as OperatingLevel | undefined,
+      schedule: parsedSchedule,
     };
+  }
+
+  private parseSchedule(value: unknown): ScheduleConfig {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      throw new BadRequestException('schedule must be an object');
+    }
+
+    const schedule = value as Record<string, unknown>;
+    if (typeof schedule.enabled !== 'boolean') {
+      throw new BadRequestException('schedule.enabled must be a boolean');
+    }
+    if (!Array.isArray(schedule.slots)) {
+      throw new BadRequestException('schedule.slots must be an array');
+    }
+
+    const slots = schedule.slots.map((value): TimeSlot => {
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        throw new BadRequestException('Each schedule slot must be an object');
+      }
+      const slot = value as Record<string, unknown>;
+      if (
+        typeof slot.start !== 'string' ||
+        !this.isValidTime(slot.start) ||
+        typeof slot.end !== 'string' ||
+        !this.isValidTime(slot.end) ||
+        slot.start === slot.end
+      ) {
+        throw new BadRequestException(
+          'Each schedule slot needs different valid start and end times',
+        );
+      }
+      if (
+        slot.daysOfWeek !== undefined &&
+        (!Array.isArray(slot.daysOfWeek) ||
+          slot.daysOfWeek.some(
+            (day) =>
+              !Number.isInteger(day) ||
+              (day as number) < 0 ||
+              (day as number) > 6,
+          ))
+      ) {
+        throw new BadRequestException(
+          'schedule slot daysOfWeek must contain weekday numbers from 0 to 6',
+        );
+      }
+
+      return {
+        start: slot.start,
+        end: slot.end,
+        daysOfWeek:
+          slot.daysOfWeek === undefined
+            ? undefined
+            : [...new Set(slot.daysOfWeek as number[])].sort((a, b) => a - b),
+      };
+    });
+
+    return { enabled: schedule.enabled, slots };
+  }
+
+  private isValidTime(value: string): boolean {
+    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+    return match !== null;
+  }
+
+  private isValidSchedule(value: unknown): value is ScheduleConfig {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      return false;
+    }
+    const schedule = value as Record<string, unknown>;
+    if (
+      typeof schedule.enabled !== 'boolean' ||
+      !Array.isArray(schedule.slots)
+    ) {
+      return false;
+    }
+    return schedule.slots.every((slot) => {
+      if (typeof slot !== 'object' || slot === null || Array.isArray(slot)) {
+        return false;
+      }
+      const timeSlot = slot as Record<string, unknown>;
+      return (
+        typeof timeSlot.start === 'string' &&
+        this.isValidTime(timeSlot.start) &&
+        typeof timeSlot.end === 'string' &&
+        this.isValidTime(timeSlot.end) &&
+        timeSlot.start !== timeSlot.end &&
+        (timeSlot.daysOfWeek === undefined ||
+          (Array.isArray(timeSlot.daysOfWeek) &&
+            timeSlot.daysOfWeek.every(
+              (day) => Number.isInteger(day) && day >= 0 && day <= 6,
+            )))
+      );
+    });
   }
 
   /** Finds a site or throws 404. */
   private findSite(siteId: string): SiteState {
+    this.logger.log('Finding a site');
     const site = this.sites.find((s) => s.id === siteId);
     if (!site) throw new NotFoundException(`Site ${siteId} not found`);
     return site;
@@ -788,6 +1016,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
     siteId: string,
     serviceId: string,
   ): { site: SiteState; service: ServiceState } {
+    this.logger.log('Finding a service of the site');
     const site = this.findSite(siteId);
     const service = site.services.find((s) => s.id === serviceId);
     if (!service) {
@@ -804,6 +1033,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Converts the internal state to the API format (hides internal fields). */
   private toService(service: ServiceState): Service {
+    this.logger.log('Convert the state to the API format');
     const {
       manual: _manual,
       startedAt: _startedAt,
@@ -816,6 +1046,7 @@ export class SitesStatusService implements OnApplicationBootstrap {
 
   /** Converts a site to the API format. A site is active if one service runs. */
   private toSite(site: SiteState): Site {
+    this.logger.log('Convert a site to the API format');
     const services = site.services.map((service) => this.toService(service));
     return {
       id: site.id,

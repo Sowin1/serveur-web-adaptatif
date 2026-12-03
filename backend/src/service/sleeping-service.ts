@@ -1,4 +1,5 @@
 import {
+  Inject,
   Injectable,
   Logger,
   OnApplicationShutdown,
@@ -33,7 +34,9 @@ export class SleepingService implements OnApplicationShutdown {
   private readonly timer: ReturnType<typeof setInterval>;
 
   constructor(
-    @Optional() private readonly storage: StorageService | null = null,
+    @Optional()
+    @Inject(StorageService)
+    private readonly storage: StorageService | null = null,
   ) {
     if (this.storage) {
       this.services = this.storage.get(
@@ -50,8 +53,9 @@ export class SleepingService implements OnApplicationShutdown {
     clearInterval(this.timer);
   }
 
-  // Enregistrer une activité et réveiller le service si besoin
+  // Record an activity and wake up the service if necessary
   recordActivity(serviceName: string) {
+    this.logger.log('Recording an activity');
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service) {
       service.lastAccessTime = Date.now();
@@ -63,7 +67,7 @@ export class SleepingService implements OnApplicationShutdown {
     }
   }
 
-  // Mettre en veille sécurisée SANS supprimer les données
+  // Enter secure sleep mode without deleting data
   putServiceToSleep(serviceName: string) {
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service && service.status === 'active') {
@@ -76,7 +80,7 @@ export class SleepingService implements OnApplicationShutdown {
     }
   }
 
-  // Réveiller le service et restaurer l'état sans perte
+  // Wake up the service and restore the state without loss
   wakeUpService(serviceName: string) {
     const service = this.services.find((s) => s.serviceName === serviceName);
     if (service) {
@@ -90,8 +94,9 @@ export class SleepingService implements OnApplicationShutdown {
     }
   }
 
-  // Vérification périodique de l'inactivité
+  // Periodic inactivity check
   private checkAndSleepServices() {
+    this.logger.log('Verification in period of the activity');
     const now = Date.now();
     this.services.forEach((service) => {
       if (service.status === 'active') {

@@ -1,4 +1,4 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ManualOverrideConfig } from '../types/manual-override.js';
 import { StorageService, type JsonValue } from '../storage/storage.service.js';
 
@@ -13,7 +13,9 @@ export class ManualOverrideService {
   };
 
   constructor(
-    @Optional() private readonly storage: StorageService | null = null,
+    @Optional()
+    @Inject(StorageService)
+    private readonly storage: StorageService | null = null,
   ) {
     if (this.storage) {
       this.overrideState = this.storage.get(
@@ -57,6 +59,7 @@ export class ManualOverrideService {
   }
 
   resetOverride() {
+    this.logger.log('reset the service override');
     this.overrideState = {
       isOverridden: false,
       forcedMode: null,

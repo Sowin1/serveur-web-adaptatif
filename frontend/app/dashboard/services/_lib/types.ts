@@ -11,6 +11,17 @@ export interface QuarantineInfo {
   since: string;
 }
 
+export interface TimeSlot {
+  start: string;
+  end: string;
+  daysOfWeek?: number[];
+}
+
+export interface ScheduleConfig {
+  enabled: boolean;
+  slots: TimeSlot[];
+}
+
 export type OperatingLevel = 0 | 1 | 2 | 3 | 4;
 
 export interface Service {
@@ -24,6 +35,7 @@ export interface Service {
   failures: number;
   minLevel: OperatingLevel;
   quarantine: QuarantineInfo | null;
+  schedule?: ScheduleConfig;
 }
 
 export interface Feature {
@@ -75,6 +87,7 @@ export interface ServiceSettings {
   priority?: boolean;
   neverAutoStop?: boolean;
   minLevel?: OperatingLevel;
+  schedule?: ScheduleConfig;
 }
 
 export type TaskStatus =

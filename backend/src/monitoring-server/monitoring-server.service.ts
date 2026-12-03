@@ -3,6 +3,7 @@ import * as os from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'fs';
+import { ConsoleLogger } from '@nestjs/common';
 
 export type ServerInfo = {
   label: string;
@@ -38,10 +39,12 @@ type NginxRawLogLine = {
 };
 @Injectable()
 export class MonitoringServerService {
+  private readonly logger = new ConsoleLogger(MonitoringServerService.name);
   /**
    * Retrieve CPU time information
    */
   private _getCPUInfo(): CPUInfo {
+    this.logger.log('Get the CPU informations');
     const cpus = os.cpus();
 
     let idle = 0;
@@ -60,6 +63,7 @@ export class MonitoringServerService {
    * Retrieve server RAM information
    */
   usedServerRam(): ServerInfo[] {
+    this.logger.log('Get the server RAM informations');
     const ramTotal = os.totalmem();
     const ramFree = os.freemem();
 
@@ -77,6 +81,7 @@ export class MonitoringServerService {
    * Retrieve global CPU usage percentage
    */
   async cpuUsage(): Promise<number> {
+    this.logger.log('Get the CPU usage percentage');
     const start = this._getCPUInfo();
 
     await sleep(1000);
@@ -96,6 +101,7 @@ export class MonitoringServerService {
   // Processus and services
 
   getProcessus(): Promise<ProcessInfo[]> {
+    this.logger.log('Get the processus');
     return new Promise((resolve, reject) => {
       const services = spawn('ps', [
         '-eo',
@@ -123,6 +129,7 @@ export class MonitoringServerService {
           return;
         }
         const processes = result.split('\n').map((proc) => {
+          this.logger.log(MonitoringServerService);
           const [pid, name, cpu, ram] = proc.trim().split(/\s+/);
 
           return {
@@ -138,6 +145,7 @@ export class MonitoringServerService {
   }
 
   private _getNginxLogs(): string {
+    this.logger.log('Get the NGinx logs');
     const logFilePath = '/var/log/nginx/monitoring.log';
 
     try {
@@ -161,6 +169,7 @@ export class MonitoringServerService {
   }
 
   nginxStats(): NginxReturn[] {
+    this.logger.log('Get the NGinx statistics');
     const logs = this._getNginxLogs();
     const logsLines = logs.split('\n').filter((line) => line.trim() !== '');
 

@@ -44,7 +44,9 @@ export class EnergyLevelService
     private readonly sitesStatusService: SitesStatusService,
     private readonly taskQueueService: TaskQueueService,
     configService: ConfigService,
-    @Optional() private readonly storage: StorageService | null = null,
+    @Optional()
+    @Inject(StorageService)
+    private readonly storage: StorageService | null = null,
   ) {
     const interval = Number(configService.get('ENERGY_CHECK_INTERVAL_MS'));
     this.intervalMs =
@@ -61,18 +63,21 @@ export class EnergyLevelService
 
   /** Reads the battery once at startup, then at every interval. */
   onApplicationBootstrap(): void {
+    this.logger.log('Reading the battery');
     void this.refresh();
     this.timer = setInterval(() => void this.refresh(), this.intervalMs);
   }
 
   /** Stops the interval when the application closes. */
   onApplicationShutdown(): void {
+    this.logger.log('Stopping the interval');
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
   }
 
   /** Returns the last known energy status (level is null before the first reading). */
   getStatus(): EnergyStatus {
+    this.logger.log('Get the last known energy status');
     return { ...this.status };
   }
 

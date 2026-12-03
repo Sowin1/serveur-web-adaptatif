@@ -211,6 +211,104 @@ describe('Sites status', () => {
       });
   });
 
+  it('Settings, changing priority should not override a manual stop', async () => {
+    await action('blog/services/articles/stop');
+    const result = await app.inject({
+      method: 'POST',
+      url: '/sites/blog/services/articles/settings',
+      headers: { 'content-type': 'application/json' },
+      body: { priority: true },
+    });
+
+    expect(result.statusCode).toEqual(200);
+    expect(result.json().status).toEqual('stopped');
+    await action('blog/services/articles/start');
+  });
+
+  it('Settings, schedule should be saved and stop the service outside its slots', async () => {
+    const scheduled = await app.inject({
+      method: 'POST',
+      url: '/sites/blog/services/articles/settings',
+      headers: { 'content-type': 'application/json' },
+      body: {
+        neverAutoStop: false,
+        schedule: { enabled: true, slots: [] },
+      },
+    });
+
+    expect(scheduled.statusCode).toEqual(200);
+    expect(scheduled.json().schedule).toEqual({
+      enabled: true,
+      slots: [],
+    });
+    expect(scheduled.json().status).toEqual('stopped');
+
+    const restored = await app.inject({
+      method: 'POST',
+      url: '/sites/blog/services/articles/settings',
+      headers: { 'content-type': 'application/json' },
+      body: {
+        neverAutoStop: true,
+        schedule: { enabled: false, slots: [] },
+      },
+    });
+    expect(restored.statusCode).toEqual(200);
+    expect(restored.json().status).toEqual('active');
+  });
+
+  it('Settings, invalid schedule times should return 400', () => {
+    return app
+      .inject({
+        method: 'POST',
+        url: '/sites/blog/services/articles/settings',
+        headers: { 'content-type': 'application/json' },
+        body: {
+          schedule: {
+            enabled: true,
+            slots: [{ start: '08:00', end: '08:00', daysOfWeek: [1, 2, 3] }],
+          },
+        },
+      })
+      .then((result) => {
+        expect(result.statusCode).toEqual(400);
+      });
+  });
+
+  it('Schedule, should stop a manually started service outside its slots', async () => {
+    const configured = await app.inject({
+      method: 'POST',
+      url: '/sites/blog/services/articles/settings',
+      headers: { 'content-type': 'application/json' },
+      body: {
+        neverAutoStop: false,
+        schedule: { enabled: true, slots: [] },
+      },
+    });
+    expect(configured.statusCode).toEqual(200);
+    expect(configured.json().status).toEqual('stopped');
+
+    await action('blog/services/articles/start');
+    energy.reading = { ...energy.reading, percentage: 10 };
+    await refreshLevel();
+    const stopped = await app.inject({
+      method: 'GET',
+      url: '/sites/blog/services/articles',
+    });
+    expect(stopped.json().status).toEqual('stopped');
+
+    energy.reading = { ...energy.reading, percentage: 30 };
+    await app.inject({
+      method: 'POST',
+      url: '/sites/blog/services/articles/settings',
+      headers: { 'content-type': 'application/json' },
+      body: {
+        neverAutoStop: true,
+        schedule: { enabled: false, slots: [] },
+      },
+    });
+    await refreshLevel();
+  });
+
   it('Settings, invalid body should return 400', () => {
     return app
       .inject({
