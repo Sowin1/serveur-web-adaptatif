@@ -8,6 +8,8 @@ on:
     paths:
       - '.github/workflows/github-action-backend.yml'
       - 'backend/**'
+      - 'frontend/**'
+      - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
 
@@ -76,7 +78,7 @@ jobs:
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           STORAGE_FILE_PATH: ${{ vars.STORAGE_FILE_PATH }}
         run: pnpm --filter backend test:e2e
-      
+
       - name: Cleanup workspace
         if: always()
         run: |
@@ -112,6 +114,47 @@ jobs:
         with:
           name: backend-build
           path: backend/dist/
+          if-no-files-found: error
+
+      - name: Cleanup workspace
+        if: always()
+        run: |
+          find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+
+  build-frontend:
+    needs: unit-test
+    runs-on: self-hosted
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    defaults:
+      run:
+        shell: sh
+    container:
+      image: node:24-bookworm-slim
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup pnpm & install
+        run: |
+          corepack enable
+          corepack prepare pnpm@12.6.0 --activate
+          pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Build frontend
+        env:
+          NEXT_PUBLIC_API_URL: /api
+        run: pnpm build:frontend
+
+      - name: Save frontend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: |
+            frontend/.next/
+            frontend/public/
+            frontend/package.json
+            frontend/next.config.ts
           if-no-files-found: error
 
       - name: Cleanup workspace
