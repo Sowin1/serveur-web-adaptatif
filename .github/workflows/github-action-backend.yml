@@ -150,6 +150,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: frontend-build
+          include-hidden-files: true
           path: |
             frontend/.next/
             frontend/public/
