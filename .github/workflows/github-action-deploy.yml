@@ -1,4 +1,4 @@
-name: Run & Deploy Backend
+name: Run & Deploy Application
 
 on:
   workflow_run:
@@ -13,7 +13,7 @@ defaults:
     shell: sh
 
 jobs:
-  launching-backend:
+  launching-application:
     runs-on: self-hosted
     container:
       image: node:24-bookworm-slim
@@ -28,7 +28,6 @@ jobs:
       actions: read
       contents: read
     steps:
-
       - name: Debug VPS_WORKDIR
         run: |
           echo "VPS_WORKDIR = '${{ vars.VPS_WORKDIR }}'"
@@ -43,8 +42,8 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
-      - name: Remove backend sources
-        run: rm -rf backend && mkdir backend
+      - name: Prepare artifact directories
+        run: rm -rf backend frontend && mkdir backend frontend
 
       - name: Setup SSH key
         run: |
@@ -62,6 +61,15 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           path: backend/
 
+      - name: Download frontend artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-build
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: frontend/
+
       - name: Transfer workspace files
         run: |
           scp -C \
@@ -71,7 +79,7 @@ jobs:
             package.json \
             pnpm-lock.yaml \
             pnpm-workspace.yaml \
-            "${{ secrets.SSH_USER }}@${{ secrets.VPS_IP }}:${{ vars.VPS_WORKDIR }}/"  
+            "${{ secrets.SSH_USER }}@${{ secrets.VPS_IP }}:${{ vars.VPS_WORKDIR }}/"
 
       - name: Initializing env variable
         uses: ./.github/actions/env-action
@@ -89,14 +97,14 @@ jobs:
           JWT_SECRET_PROJECT: ${{ secrets.JWT_SECRET_PROJECT}}
           STORAGE_FILE_PATH: ${{ vars.STORAGE_FILE_PATH }}
 
-      - name: Transfer Backend
+      - name: Transfer application builds
         run: |
           scp -r \
             -i ~/.ssh/id_ed25519 \
             -o StrictHostKeyChecking=accept-new \
             -C \
             -P ${{ secrets.SSH_PORT }} \
-            backend \
+            backend frontend \
             "${{ secrets.SSH_USER }}@${{ secrets.VPS_IP }}:${{ vars.VPS_WORKDIR }}"
 
       - name: Transfer env file
@@ -108,14 +116,14 @@ jobs:
             .env \
             "${{ secrets.SSH_USER }}@${{ secrets.VPS_IP }}:${{ vars.VPS_WORKDIR }}"
 
-      - name: Run Backend
+      - name: Run application
         run: |
           ssh \
             -o StrictHostKeyChecking=accept-new \
             -i ~/.ssh/id_ed25519 \
             -p "${{ secrets.SSH_PORT }}" \
             "${{ secrets.SSH_USER }}@${{ secrets.VPS_IP }}" \
-            "cd '${{ vars.VPS_WORKDIR }}' && pnpm install --prod --frozen-lockfile && cd backend && (pm2 restart backend || pm2 start main.js --name backend)"
+            "cd '${{ vars.VPS_WORKDIR }}' && pnpm install --prod --frozen-lockfile && cd backend && (pm2 restart backend --update-env || pm2 start main.js --name backend) && cd ../frontend && (pm2 restart frontend --update-env || pm2 start node_modules/next/dist/bin/next --name frontend -- start -p 3002 -H 127.0.0.1) && pm2 save"
 
       - name: Cleanup workspace
         if: always()
