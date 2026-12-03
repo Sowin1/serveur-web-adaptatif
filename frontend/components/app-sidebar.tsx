@@ -26,8 +26,12 @@ const data = {
       url: '/admin/gestion',
     },
     {
-      title: 'Configuration et contrôle',
+      title: 'Paramètres',
       url: '/admin/configuration',
+    },
+    {
+      title: 'Planification des services',
+      url: '/admin/planification',
     },
     {
       title: 'Historique et événements',
