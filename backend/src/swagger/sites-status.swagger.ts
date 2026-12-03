@@ -5,6 +5,7 @@ import {
   type SwaggerCustomOptions,
 } from '@nestjs/swagger';
 import { SitesStatusModule } from '../sites-status/sites-status.module.js';
+import { TasksModule } from '../tasks/tasks.module.js';
 
 export function setupSiteStatusSwagger(app: NestFastifyApplication): void {
   const config = new DocumentBuilder()
@@ -15,7 +16,7 @@ export function setupSiteStatusSwagger(app: NestFastifyApplication): void {
   const options: SwaggerCustomOptions = { ui: true, raw: ['json'] };
   const documentFactory = () =>
     SwaggerModule.createDocument(app, config, {
-      include: [SitesStatusModule],
+      include: [SitesStatusModule, TasksModule],
     });
 
   SwaggerModule.setup(
