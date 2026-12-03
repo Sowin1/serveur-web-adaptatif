@@ -59,6 +59,16 @@ export function getSitesStatus(): Promise<Site[]> {
   return request<Site[]>('/status');
 }
 
+export function getHistory(): Promise<
+  Array<{ date: string; message: string }>
+> {
+  return request<Array<{ date: string; message: string }>>('/history');
+}
+
+export function addHistory(message: string) {
+  return request('/history', 'POST', { message });
+}
+
 /**
  * Get energy level
  * @returns energy level
@@ -92,7 +102,7 @@ export function getSite(siteId: string) {
   return request(`/${siteId}`);
 }
 
-// Modifie a site parameters
+// Update a site
 export function updateSite(siteId: string, body: unknown) {
   return request(`/${siteId}/settings`, 'POST', body);
 }

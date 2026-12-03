@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { EnergyLevelService } from './energy-level.service.js';
 import { SitesStatusService } from './sites-status.service.js';
+import { StorageService } from '../storage/storage.service.js';
 import type {
   EnergyStatus,
   QuarantinedService,
@@ -14,7 +15,19 @@ export class SitesStatusController {
   constructor(
     private readonly sitesStatusService: SitesStatusService,
     private readonly energyLevelService: EnergyLevelService,
+    private readonly storageService: StorageService,
   ) {}
+
+  @Get('history')
+  getHistory() {
+    return this.storageService.get('history', []);
+  }
+
+  @Post('history')
+  async addHistory(@Body() body: { message: string }) {
+    await this.storageService.addHistory(body.message);
+    return { success: true };
+  }
 
   /** List of every site with its services, after a health check. */
   @Get('status')
