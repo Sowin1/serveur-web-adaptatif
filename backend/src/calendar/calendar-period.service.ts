@@ -1,9 +1,11 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { CalendarPeriod } from '../types/calendar-period.js';
+import { ConsoleLogger } from '@nestjs/common';
 import { StorageService, type JsonValue } from '../storage/storage.service.js';
 
 @Injectable()
 export class CalendarPeriodService {
+  private readonly logger = new ConsoleLogger(CalendarPeriodService.name);
   private periods: CalendarPeriod[] = [
     {
       name: 'Mode Hiver / Économie renforcée',
@@ -37,6 +39,7 @@ export class CalendarPeriodService {
   }
 
   getActivePeriodOverride(): number | null {
+    this.logger.log('Get the activ period');
     const today = new Date().toISOString().split('T')[0]; // "YYYY-MM-DD"
 
     const activePeriod = this.periods.find((period) => {
