@@ -12,7 +12,7 @@ inputs:
   JWT_SECRET:
     description: 'JWT_SECRET'
     required: true
-    
+
   AUTH_PROJECT:
     description: 'AUTH_BATTERY_PASS'
     required: true
@@ -55,7 +55,7 @@ inputs:
     required: true
 
 runs:
-  using: "composite"
+  using: 'composite'
   steps:
     - name: Initialize env file
       shell: sh
@@ -68,6 +68,9 @@ runs:
         ENODE_CLIENT_SECRET_VALUE: ${{ inputs.ENODE_CLIENT_SECRET }}
         JWT_SECRET_VALUE: ${{ inputs.JWT_SECRET }}
         ADMIN_PASSWORD_VALUE: ${{ inputs.ADMIN_PASSWORD }}
+        AUTH_PROJECT_VALUE: ${{ inputs.AUTH_PROJECT }}
+        AUTH_PROJECT_PASS_VALUE: ${{ inputs.AUTH_PROJECT_PASS }}
+        JWT_SECRET_PROJECT_VALUE: ${{ inputs.JWT_SECRET_PROJECT }}
         STORAGE_FILE_PATH_VALUE: ${{ inputs.STORAGE_FILE_PATH }}
 
       run: |
@@ -79,4 +82,7 @@ runs:
         echo "ENODE_CLIENT_SECRET=$ENODE_CLIENT_SECRET_VALUE" >> .env
         echo "JWT_SECRET=$JWT_SECRET_VALUE" >> .env
         echo "ADMIN_PASSWORD=$ADMIN_PASSWORD_VALUE" >> .env
+        echo "AUTH_PROJECT=$AUTH_PROJECT_VALUE" >> .env
+        echo "AUTH_PROJECT_PASS=$AUTH_PROJECT_PASS_VALUE" >> .env
+        echo "JWT_SECRET_PROJECT=$JWT_SECRET_PROJECT_VALUE" >> .env
         echo "STORAGE_FILE_PATH=$STORAGE_FILE_PATH_VALUE" >> .env
