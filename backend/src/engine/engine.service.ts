@@ -1,4 +1,5 @@
 import {
+  Inject,
   Injectable,
   Logger,
   OnApplicationBootstrap,
@@ -71,7 +72,9 @@ export class EngineService
   constructor(
     private readonly energy: EnergyLevelService,
     private readonly deferred: DeferredJobs,
-    @Optional() private readonly storage: StorageService | null = null,
+    @Optional()
+    @Inject(StorageService)
+    private readonly storage: StorageService | null = null,
   ) {
     if (this.storage) {
       const saved = this.storage.get(

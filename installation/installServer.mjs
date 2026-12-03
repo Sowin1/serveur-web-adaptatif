@@ -63,6 +63,8 @@ AUTH_PROJECT_PASS=${quote(data.auth_project_pass)}
 JWT_SECRET_PROJECT=${quote(data.auth_project_secret)}
 
 ADMIN_PASSWORD=${quote(data.admin_panel)}
+STORAGE_FILE_PATH="../projectNeeds.json"
+
 `;
 
     await writeFile(`${directory}/.env`, env, { mode: 0o600 });

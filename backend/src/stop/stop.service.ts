@@ -1,4 +1,5 @@
 import {
+  Inject,
   Injectable,
   Logger,
   OnApplicationBootstrap,
@@ -53,7 +54,9 @@ export class StopService
    */
   constructor(
     private readonly energy: EnergyLevelService,
-    @Optional() private readonly storage: StorageService | null = null,
+    @Optional()
+    @Inject(StorageService)
+    private readonly storage: StorageService | null = null,
   ) {
     if (this.storage) {
       const pages = this.storage.get(

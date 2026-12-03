@@ -74,6 +74,7 @@ jobs:
           ENODE_CLIENT_SECRET: ${{ secrets.ENODE_CLIENT_SECRET }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          STORAGE_FILE_PATH: ${{ vars.STORAGE_FILE_PATH }}
         run: pnpm --filter backend test:e2e
       
       - name: Cleanup workspace

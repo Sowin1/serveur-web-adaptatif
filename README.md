@@ -1,356 +1,176 @@
-## Initialisation projet :
-
-# 1. Login + récupération automatique du JWT
-TOKEN=$(curl -s -X POST http://localhost:3000/battery/login \
--H "Content-Type: application/json" \
--d '{"password":"iutbordeaux"}' \
-| jq -r '.access_token')
-
-# 2. Vérifier le token
-echo $TOKEN
-
-# 3. Liste des batteries
-curl -s \
--H "Authorization: Bearer $TOKEN" \
-http://localhost:3000/battery/list | jq
-
-# 4. Informations d'une batterie
-`curl -s \
--H "Authorization: Bearer $TOKEN" \
-http://localhost:3000/battery/ee9dfd86-efc2-4362-8948-6ab381366d54 | jq`
-
-# 5. Pourcentage
-curl -s \
--H "Authorization: Bearer $TOKEN" \
-http://localhost:3000/battery/ee9dfd86-efc2-4362-8948-6ab381366d54/percentage | jq
-
-# 6. État
-curl -s \
--H "Authorization: Bearer $TOKEN" \
-http://localhost:3000/battery/ee9dfd86-efc2-4362-8948-6ab381366d54/state | jq
-
-
-## Projet 2 : 
-
-
-
-Le serveur héberge plusieurs sites web, ayant des niveaux de priorité et des consommations différentes. Lorsque l'énergie disponible devient limitée, le serveur doit s’adapter
-
-
-
-## arbitrer sites / pages / services 
-
-
-
-- entre les différents sites afin de prolonger au maximum son autonomie (possible de définir des niveaux de priorité entre sites)
-
-- Pour un seul site définir les routes d’aPI/pages/calculs qui doivent être encore accessibles
-
-
-
-Il faut créer un daemon qui vérifie l’état de la batterie
-
-
-
-Exemple : 
-
-
-
-
-
-### Niveau 0 — arrêt
-
-
-
-Le serveur est totalement arrêté.
-
-
-
-### Niveau 1 — survie
-
-
-
-Seuls les services indispensables fonctionnent :
-
-
-
-* page d'accueil ;
-
-* état énergétique ;
-
-* informations d'urgence ;
-
-* mécanisme de reprise.
-
-
-
-### Niveau 2 — économie
-
-
-
-Les services principaux fonctionnent mais certaines fonctionnalités sont désactivées :
-
-
-
-* images supprimées ;
-
-* vidéos interdites ;
-
-* recherches limitées ;
-
-* traitements lourds désactivés.
-
-
-
-### Niveau 3 — fonctionnement normal
-
-
-
-Tous les services sont disponibles.
-
-
-
-### Niveau 4 — énergie abondante
-
-
-
-Lorsque la batterie est pleine et que la production solaire est importante, certains traitements peuvent être réalisés en avance :
-
-
-
-* génération de cache ;
-
-* calculs ;
-
-* compression ;
-
-* préparation des contenus hors ligne ;
-
-* génération de documents ;
-
-* pré-calcul des pages.
-
-
-
-## Optimiser la partie technique (ecoconception)
-
-
-
-
-
-Vous pourrez notamment travailler sur :
-
-
-
-De la mesure
-
-Le serveur réalise automatiquement un audit avec Playwright :
-
-* poids transféré ;
-
-* nombre de requêtes ;
-
-* ressources ;
-
-* images ;
-
-* JavaScript ;
-
-* DOM ;
-
-* temps de chargement ;
-
-* etc.
-
-
-
-De l’optimisation 
-
-
-
-Les étudiants mettent en œuvre les stratégies :
-
-* compression ;
-
-* cache ;
-
-* images adaptées ;
-
-* lazy loading ;
-
-* génération statique ;
-
-* réduction JS ;
-
-* pré-calcul ;
-
-* etc.
-
-
-
-
-
-
-
-Voir https://playwright.dev/ ou https://pptr.dev/ pour récupérer toutes ces informations.
-
-Il faut un Dashboard qui résume toutes ces infos pour l’admin du site.
-
-
-
-### Inventer un nouveau système de cache
-
-
-
-Le cache classique répond généralement à une logique technique : "Cette ressource a-t-elle déjà été demandée ?"
-
-
-Il faut imaginer un cache prédictif en fonction de l’énergie qui sera disponible. Il peut alors décider de préparer les contenus qui seront probablement utiles pendant son absence.
-
+<h1 align="center">Serveur Adaptatif</h1>
 
 <p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
+  <img
+    src="https://skillicons.dev/icons?i=nextjs,react,ts,tailwind,nestjs,nodejs,fastify,pnpm,nginx"
+    alt="Technologies utilisées : Next.js, React, TypeScript, Tailwind CSS, NestJS, Node.js, Fastify, pnpm et Nginx"
+  />
 </p>
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+## Présentation du projet
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Le projet **Serveur Adaptatif** a pour objectif de faire fonctionner un serveur web en tenant compte de l'énergie réellement disponible.
 
-## Description
+Le serveur peut héberger plusieurs sites, pages et services ayant des niveaux de priorité et des consommations différentes. Lorsque l'énergie devient limitée, il doit être capable d'adapter automatiquement son fonctionnement afin de prolonger au maximum son autonomie.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+L'idée principale est donc d'arbitrer entre les différents services :
 
-## Project setup
+- conserver en priorité les pages et fonctions indispensables ;
+- limiter ou désactiver les traitements trop coûteux lorsque la batterie baisse ;
+- reporter certaines tâches à un moment où davantage d'énergie sera disponible ;
+- profiter des périodes d'énergie abondante pour anticiper des calculs et préparer du contenu.
 
-```bash
-$ pnpm install
-```
+## Travail réalisé
 
-## Compile and run the project
+Nous avons développé une première version fonctionnelle comprenant :
 
-```bash
-# development
-$ pnpm run start
+- un backend capable de récupérer et de surveiller l'état d'une batterie
+- un moteur de décision reposant sur cinq niveaux d'énergie
+- des règles permettant d'autoriser, de limiter ou de désactiver certaines actions
+- la gestion de plusieurs sites et services avec des priorités différentes
+- un système de tâches immédiates ou différées selon l'énergie disponible
+- la gestion de périodes de fonctionnement et de dérogations manuelles
+- un tableau de bord permettant de visualiser l'état du serveur et de la batterie
+- une interface d'administration pour agir sur les services et leur configuration
+- des mécanismes d'authentification et de contrôle d'accès
+- des routes de supervision et de vérification de l'état du serveur
+- des tests unitaires, des tests d'API et des scénarios Playwright
 
-# watch mode
-$ pnpm run start:dev
+Le projet est organisé autour d'un frontend réalisé avec **Next.js et React**, et d'un backend réalisé avec **NestJS et Fastify**.
 
-# production mode
-$ pnpm run start:prod
-```
+## Les niveaux de fonctionnement
 
-## Run tests
+### Niveau 0 — Arrêt
 
-```bash
-# unit tests
-$ pnpm run test
+Le serveur procède à un arrêt propre. Les traitements et les services ne sont plus exécutés.
 
-# e2e tests
-$ pnpm run test:e2e
+### Niveau 1 — Survie
 
-# test coverage
-$ pnpm run test:cov
-```
+Seuls les éléments indispensables restent accessibles, notamment les contenus déjà mis en cache et les informations nécessaires au suivi énergétique.
 
-Actions autorisées par niveau
+### Niveau 2 — Économie
 
-Fichier : `backend/src/engine/rules.ts` · Tests : `backend/test/unit/rules.spec.ts`
+Le serveur continue de fonctionner de manière limitée. Les générations à la demande sont réservées aux pages prioritaires et les traitements non essentiels sont reportés.
 
-| Action | 0 Arrêt | 1 Survie | 2 Économie | 3 Normal | 4 Abondante |
-|---|---|---|---|---|---|
-| Servir le cache | non | oui | oui | oui | oui |
-| Générer à la demande | non | non | pages prioritaires | oui | oui |
-| Régénérer les pages périmées | non | non | non | oui | oui |
-| Pré-générer | non | non | non | si baisse prévue | oui |
-| Compression maximale | non | non | non | non | oui |
-| Contenu hors ligne | non | non | non | non | oui |
-| Arrêt propre | oui | non | non | non | non |
+### Niveau 3 — Fonctionnement normal
 
+Les services principaux sont disponibles. Le serveur peut également anticiper certains traitements lorsqu'une baisse future du niveau de batterie est prévue.
 
-### Lancer les tests
+### Niveau 4 — Énergie abondante
 
-```bash
-cd backend
-pnpm test:unit
-```
+Lorsque l'énergie est disponible en quantité suffisante, le serveur peut effectuer des opérations supplémentaires :
 
-## Deployment
+- régénération de contenus
+- préparation du cache
+- compression
+- calculs anticipés
+- préparation de contenus hors ligne
+- exécution des tâches précédemment reportées
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Les permissions associées à chaque niveau sont regroupées dans le fichier [`backend/rules.json`](backend/rules.json). Elles peuvent ainsi évoluer sans modifier directement le moteur de décision.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Écoconception et mesure
 
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
+Le projet ne se limite pas à l'arrêt de services. Il cherche également à réduire le coût des contenus et des traitements exécutés par le serveur.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Plusieurs pistes ont été étudiées ou intégrées au prototype :
 
-## Observability
+- utilisation du cache
+- réduction des traitements lorsque l'énergie est faible
+- report des tâches lourdes
+- pré-calcul lorsque l'énergie est abondante
+- compression des contenus
+- mesure du nombre de requêtes, du poids transféré et du temps de chargement avec Playwright
+- affichage d'informations de suivi dans le tableau de bord
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+## Vérification de l'API avec curl
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+Une fois le backend lancé, les routes liées à la batterie peuvent être testées directement avec `curl`. Les exemples suivants nécessitent également `jq` pour lire les réponses JSON.
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project:
+### 1. Connexion et récupération du JWT
 
 ```bash
-$ pnpm install @nestjs/observe
+TOKEN=$(curl -s -X POST http://localhost:3000/innovant/battery/login \
+  -H "Content-Type: application/json" \
+  -d '{"password":"VOTRE_MOT_DE_PASSE"}' \
+  | jq -r '.access_token')
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/overview) - it takes a single import and an app key.
+### 2. Vérification du token
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+```bash
+echo "$TOKEN"
+```
 
-## Resources
+### 3. Récupération de la liste des batteries
 
-Check out a few resources that may come in handy when working with NestJS:
+```bash
+curl -s \
+  -H "Authorization: Bearer $TOKEN" \
+  http://localhost:3000/innovant/battery/list | jq
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+### 4. Sélection d'une batterie
 
-## Support
+L'identifiant de la première batterie peut être récupéré automatiquement :
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+```bash
+BATTERY_ID=$(curl -s \
+  -H "Authorization: Bearer $TOKEN" \
+  http://localhost:3000/innovant/battery/list \
+  | jq -r '.[0].id')
 
-## Stay in touch
+echo "$BATTERY_ID"
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+### 5. Informations d'une batterie
 
-## License
+```bash
+curl -s \
+  -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:3000/innovant/battery/$BATTERY_ID" | jq
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+### 6. Pourcentage de batterie
+
+```bash
+curl -s \
+  -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:3000/innovant/battery/$BATTERY_ID/percentage" | jq
+```
+
+### 7. État de la batterie
+
+```bash
+curl -s \
+  -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:3000/innovant/battery/$BATTERY_ID/state" | jq
+```
+
+## Installation automatique du serveur
+
+Le dossier [`installation`](installation/) contient les scripts préparés pour déployer le projet sur une machine **Debian ou Ubuntu**.
+
+Le script principal peut être récupéré avec `curl`, puis lancé avec les droits administrateur :
+
+```bash
+curl -fL \
+  https://raw.githubusercontent.com/Sowin1/serveur-web-adaptatif/main/installation/installation.sh \
+  -o installation.sh
+
+sudo bash installation.sh
+```
+
+L'installation réalise ensuite automatiquement les opérations suivantes :
+
+- installation de Node.js, pnpm et Nginx
+- récupération du projet depuis GitHub
+- installation des dépendances et compilation du frontend et du backend
+- création du fichier d'environnement à partir des informations saisies
+- création des services systemd `backend` et `frontend`
+- démarrage automatique des deux applications
+- configuration de Nginx comme reverse proxy
+- limitation de la taille et de la durée de conservation des journaux systemd
+- suppression des fichiers sources et d'installation inutiles sur le serveur final
+
+Le script [`installation/initInstall.sh`](installation/initInstall.sh) effectue la compilation et la configuration système. Le fichier [`installation/installServer.mjs`](installation/installServer.mjs) fournit l'interface locale utilisée pour générer la configuration du serveur

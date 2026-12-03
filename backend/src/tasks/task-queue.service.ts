@@ -74,6 +74,7 @@ export class TaskQueueService implements OnApplicationShutdown {
     @Inject(STATE_BACKUP)
     backup: StateBackupService | null = null,
     @Optional()
+    @Inject(StorageService)
     private readonly storage: StorageService | null = null,
   ) {
     this.tasks = definitions.map((definition, index) =>

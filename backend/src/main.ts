@@ -11,6 +11,8 @@ import { setupAuthSwagger } from './swagger/auth.swagger.js';
 import { setupBatterySwagger } from './swagger/battery.swagger.js';
 import { setupSiteStatusSwagger } from './swagger/sites-status.swagger.js';
 import { setupHealthSwagger } from './swagger/health.swagger.js';
+import { setupCoreSwagger } from './swagger/core.swagger.js';
+import { setupMonitoringSwagger } from './swagger/monitoring.swagger.js';
 import { ConsoleLogger } from '@nestjs/common';
 
 interface ServerConfig {
@@ -183,6 +185,8 @@ async function bootstrap() {
   setupBatterySwagger(app);
   setupSiteStatusSwagger(app);
   setupHealthSwagger(app);
+  setupCoreSwagger(app);
+  setupMonitoringSwagger(app);
 
   await app.listen({
     port: Number(process.env.PORT ?? 3000),

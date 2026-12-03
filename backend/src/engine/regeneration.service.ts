@@ -1,4 +1,5 @@
 import {
+  Inject,
   Injectable,
   Logger,
   OnApplicationBootstrap,
@@ -60,7 +61,9 @@ export class RegenerationService
    */
   constructor(
     private readonly engine: EngineService,
-    @Optional() private readonly storage: StorageService | null = null,
+    @Optional()
+    @Inject(StorageService)
+    private readonly storage: StorageService | null = null,
   ) {
     if (this.storage) {
       this.queue = this.storage.get(

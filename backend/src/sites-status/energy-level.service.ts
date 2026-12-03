@@ -44,7 +44,9 @@ export class EnergyLevelService
     private readonly sitesStatusService: SitesStatusService,
     private readonly taskQueueService: TaskQueueService,
     configService: ConfigService,
-    @Optional() private readonly storage: StorageService | null = null,
+    @Optional()
+    @Inject(StorageService)
+    private readonly storage: StorageService | null = null,
   ) {
     const interval = Number(configService.get('ENERGY_CHECK_INTERVAL_MS'));
     this.intervalMs =

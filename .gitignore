@@ -207,5 +207,5 @@ nb-configuration.xml
 
 backend/error-tracker.json
 backend/restart-tracker.json
-/projetNeeds.json
+/projectNeeds.json
 frontend/next-env.d.ts

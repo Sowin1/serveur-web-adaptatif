@@ -5,6 +5,8 @@ import {
   type SwaggerCustomOptions,
 } from '@nestjs/swagger';
 import { BatteryAuthModule } from '../battery-auth/battery-auth.module.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { ProjectAuthModule } from '../project-auth/project-auth.module.js';
 
 export function setupAuthSwagger(app: NestFastifyApplication): void {
   const config = new DocumentBuilder()
@@ -15,7 +17,7 @@ export function setupAuthSwagger(app: NestFastifyApplication): void {
   const options: SwaggerCustomOptions = { ui: true, raw: ['json'] };
   const documentFactory = () =>
     SwaggerModule.createDocument(app, config, {
-      include: [BatteryAuthModule],
+      include: [AuthModule, BatteryAuthModule, ProjectAuthModule],
     });
 
   SwaggerModule.setup('innovant/docs/auth', app, documentFactory, options);

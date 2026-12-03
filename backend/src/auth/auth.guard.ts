@@ -1,4 +1,9 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 
 @Injectable()
@@ -9,7 +14,7 @@ export class AuthGuard implements CanActivate {
     const isAdmin = request.cookies.isAdmin;
 
     if (isAdmin !== 'true') {
-      throw new Error('Unauthorized');
+      throw new UnauthorizedException();
     }
 
     return true;

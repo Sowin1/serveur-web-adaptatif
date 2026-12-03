@@ -16,6 +16,7 @@ import { SurvivalGuard } from './engine/survival.guard.js';
 import { DeferredJobs } from './engine/deferred-jobs.js';
 import { RegenerationService } from './engine/regeneration.service.js';
 import { EnergyController } from './engine/energy.controller.js';
+import { HealthModule } from './health/health.module.js';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { EnergyController } from './engine/energy.controller.js';
     BatteryAuthModule,
     MonitoringServerModule,
     SitesStatusModule,
+    HealthModule,
     StorageModule,
   ],
   controllers: [AppController, EnergyController],

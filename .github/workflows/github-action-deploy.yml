@@ -87,6 +87,7 @@ jobs:
           AUTH_PROJECT: ${{ secrets.AUTH_PROJECT }}
           AUTH_PROJECT_PASS: ${{ secrets.AUTH_PROJECT_PASS }}
           JWT_SECRET_PROJECT: ${{ secrets.JWT_SECRET_PROJECT}}
+          STORAGE_FILE_PATH: ${{ vars.STORAGE_FILE_PATH }}
 
       - name: Transfer Backend
         run: |

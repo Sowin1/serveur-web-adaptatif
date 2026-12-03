@@ -1,4 +1,5 @@
 import {
+  Inject,
   Injectable,
   Logger,
   OnApplicationShutdown,
@@ -33,7 +34,9 @@ export class SleepingService implements OnApplicationShutdown {
   private readonly timer: ReturnType<typeof setInterval>;
 
   constructor(
-    @Optional() private readonly storage: StorageService | null = null,
+    @Optional()
+    @Inject(StorageService)
+    private readonly storage: StorageService | null = null,
   ) {
     if (this.storage) {
       this.services = this.storage.get(

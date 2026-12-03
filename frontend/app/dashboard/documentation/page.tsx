@@ -38,6 +38,8 @@ export default function PageDocumentation() {
               'http://localhost:3000/innovant/docs/sites-status',
             ],
             ['Santé du serveur', 'http://localhost:3000/innovant/docs/health'],
+            ['Moteur énergétique', 'http://localhost:3000/innovant/docs/core'],
+            ['Monitoring', 'http://localhost:3000/innovant/docs/monitoring'],
           ].map(([label, href]) => (
             <Link
               key={href}

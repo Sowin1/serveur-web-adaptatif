@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { CalendarPeriod } from '../types/calendar-period.js';
 import { ConsoleLogger } from '@nestjs/common';
 import { StorageService, type JsonValue } from '../storage/storage.service.js';
@@ -16,7 +16,9 @@ export class CalendarPeriodService {
   ];
 
   constructor(
-    @Optional() private readonly storage: StorageService | null = null,
+    @Optional()
+    @Inject(StorageService)
+    private readonly storage: StorageService | null = null,
   ) {
     if (this.storage) {
       this.periods = this.storage.get(
