@@ -4,7 +4,13 @@ import { useEffect, useState } from 'react';
 
 import { getHistory } from '@/lib/site-api';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { History, Clock, RefreshCw } from 'lucide-react';
 
 type HistoryEntry = {
@@ -28,11 +34,16 @@ export default function Historique() {
   }
 
   useEffect(() => {
-    updateHistory();
+    const initialLoad = setTimeout(() => {
+      void updateHistory();
+    }, 0);
 
     const interval = setInterval(updateHistory, 5000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initialLoad);
+      clearInterval(interval);
+    };
   }, []);
 
   return (
@@ -41,7 +52,8 @@ export default function Historique() {
         <h2 className="text-2xl font-bold">Historique</h2>
 
         <p className="text-muted-foreground">
-          Consulte toutes les modifications et actions effectuées sur le système.
+          Consulte toutes les modifications et actions effectuées sur le
+          système.
         </p>
       </div>
 
@@ -72,7 +84,7 @@ export default function Historique() {
         <CardContent>
           {loading ? (
             <p className="text-muted-foreground">
-              Chargement de l'historique...
+              Chargement de l&apos;historique...
             </p>
           ) : history.length === 0 ? (
             <p className="py-10 text-center text-muted-foreground">

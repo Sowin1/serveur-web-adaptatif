@@ -44,7 +44,7 @@ export class MonitoringServerService {
    * Retrieve CPU time information
    */
   private _getCPUInfo(): CPUInfo {
-    this.logger.log("Get the CPU informations");
+    this.logger.log('Get the CPU informations');
     const cpus = os.cpus();
 
     let idle = 0;
@@ -63,7 +63,7 @@ export class MonitoringServerService {
    * Retrieve server RAM information
    */
   usedServerRam(): ServerInfo[] {
-    this.logger.log("Get the server RAM informations");
+    this.logger.log('Get the server RAM informations');
     const ramTotal = os.totalmem();
     const ramFree = os.freemem();
 
@@ -81,7 +81,7 @@ export class MonitoringServerService {
    * Retrieve global CPU usage percentage
    */
   async cpuUsage(): Promise<number> {
-    this.logger.log("Get the CPU usage percentage");
+    this.logger.log('Get the CPU usage percentage');
     const start = this._getCPUInfo();
 
     await sleep(1000);
@@ -101,7 +101,7 @@ export class MonitoringServerService {
   // Processus and services
 
   getProcessus(): Promise<ProcessInfo[]> {
-    this.logger.log("Get the processus");
+    this.logger.log('Get the processus');
     return new Promise((resolve, reject) => {
       const services = spawn('ps', [
         '-eo',
@@ -145,7 +145,7 @@ export class MonitoringServerService {
   }
 
   private _getNginxLogs(): string {
-    this.logger.log("Get the NGinx logs");
+    this.logger.log('Get the NGinx logs');
     const logFilePath = '/var/log/nginx/monitoring.log';
 
     try {
@@ -169,7 +169,7 @@ export class MonitoringServerService {
   }
 
   nginxStats(): NginxReturn[] {
-    this.logger.log("Get the NGinx statistics");
+    this.logger.log('Get the NGinx statistics');
     const logs = this._getNginxLogs();
     const logsLines = logs.split('\n').filter((line) => line.trim() !== '');
 

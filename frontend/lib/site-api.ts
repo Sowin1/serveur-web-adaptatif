@@ -1,39 +1,72 @@
+import type {
+  QuarantinedService,
+  Service,
+  ServiceSettings,
+  Site,
+} from '@/app/dashboard/services/_lib/types';
+
 const API_URL = '/api/sites';
 
-async function request<T>(endpoint: string, method: string = 'GET', body?: unknown): Promise<T> {
+export type ServiceControlAction = 'start' | 'stop' | 'restart';
+
+/**
+ * Sends a request to the sites API and preserves backend error messages.
+ * The JSON header is only added when a request body is provided.
+ */
+async function request<T>(
+  endpoint: string,
+  method: string = 'GET',
+  body?: unknown,
+): Promise<T> {
   const response = await fetch(`${API_URL}${endpoint}`, {
     method,
-    headers: body !== undefined
-      ? {
-          'Content-Type': 'application/json',
-        }
-      : undefined,
+    headers:
+      body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body !== undefined ? JSON.stringify(body) : undefined,
     cache: 'no-store',
   });
 
-  if (!response.ok) {
-    throw new Error(`Erreur API : ${response.status}`);
+  const responseText = await response.text();
+  let data: unknown;
+  try {
+    data = responseText ? JSON.parse(responseText) : null;
+  } catch {
+    data = responseText;
   }
 
-  return response.json();
+  if (!response.ok) {
+    const message =
+      data && typeof data === 'object' && 'message' in data
+        ? Array.isArray(data.message)
+          ? data.message.join(', ')
+          : String(data.message)
+        : typeof data === 'string' && data
+          ? data
+          : response.statusText;
+    throw new Error(
+      `Erreur API (${response.status})${message ? ` : ${message}` : ''}`,
+    );
+  }
+
+  if (data === null) {
+    throw new Error('Réponse API vide ou invalide');
+  }
+  return data as T;
 }
 
+/** Fetches the sites and their current service status. */
+export function getSitesStatus(): Promise<Site[]> {
+  return request<Site[]>('/status');
+}
 
-export function getHistory() {
-  return request('/history');
+export function getHistory(): Promise<
+  Array<{ date: string; message: string }>
+> {
+  return request<Array<{ date: string; message: string }>>('/history');
 }
 
 export function addHistory(message: string) {
   return request('/history', 'POST', { message });
-}
-
-/**
- * Get all sites and their informations
- * @returns all sites and their informations
- */
-export function getSitesStatus() {
-  return request('/status');
 }
 
 /**
@@ -56,13 +89,13 @@ export function refreshEnergyLevel() {
  * Get all sites and services in quarantine
  * @returns all sites and services in quarantine
  */
-export function getQuarantine() {
-  return request('/quarantine');
+export function getQuarantine(): Promise<QuarantinedService[]> {
+  return request<QuarantinedService[]>('/quarantine');
 }
 
 /**
  * Get a site and his stats
- * @param siteId 
+ * @param siteId
  * @returns a site and his stats
  */
 export function getSite(siteId: string) {
@@ -99,23 +132,27 @@ export function releaseSite(siteId: string) {
   return request(`/${siteId}/release`, 'POST');
 }
 
-// Start a service
+/** Requests that the backend starts a specific service. */
 export function startService(siteId: string, serviceId: string) {
-  return request(`/${siteId}/services/${serviceId}/start`, 'POST');
+  return request<Service>(`/${siteId}/services/${serviceId}/start`, 'POST');
 }
 
-// Stop a service
+/** Requests that the backend stops a specific service. */
 export function stopService(siteId: string, serviceId: string) {
-  return request(`/${siteId}/services/${serviceId}/stop`, 'POST');
+  return request<Service>(`/${siteId}/services/${serviceId}/stop`, 'POST');
 }
 
-// Restart a service
+/** Requests that the backend restarts a specific service. */
 export function restartService(siteId: string, serviceId: string) {
-  return request(`/${siteId}/services/${serviceId}/restart`, 'POST');
+  return request<Service>(`/${siteId}/services/${serviceId}/restart`, 'POST');
 }
 
 // Put a service in quarantine
-export function quarantineService(siteId: string, serviceId: string, body: unknown) {
+export function quarantineService(
+  siteId: string,
+  serviceId: string,
+  body: unknown,
+) {
   return request(`/${siteId}/services/${serviceId}/quarantine`, 'POST', body);
 }
 
@@ -125,7 +162,14 @@ export function releaseService(siteId: string, serviceId: string) {
 }
 
 // Modifie the parameter of a service
-export function updateServiceSettings(siteId: string, serviceId: string, body: { minLevel: number }) {
-  return request(`/${siteId}/services/${serviceId}/settings`, 'POST', body);
+export function updateServiceSettings(
+  siteId: string,
+  serviceId: string,
+  body: ServiceSettings,
+): Promise<Service> {
+  return request<Service>(
+    `/${siteId}/services/${serviceId}/settings`,
+    'POST',
+    body,
+  );
 }
-

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { EnergyLevelService } from './energy-level.service.js';
 import { SitesStatusService } from './sites-status.service.js';
-import { StorageService } from '../storage/storage.service.js'; 
+import { StorageService } from '../storage/storage.service.js';
 import type {
   EnergyStatus,
   QuarantinedService,
@@ -24,8 +24,8 @@ export class SitesStatusController {
   }
 
   @Post('history')
-    async addHistory(@Body() body: { message: string }) {
-      await this.storageService.addHistory(body.message);
+  async addHistory(@Body() body: { message: string }) {
+    await this.storageService.addHistory(body.message);
     return { success: true };
   }
 

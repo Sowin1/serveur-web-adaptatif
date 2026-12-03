@@ -2,13 +2,32 @@
 
 import { useEffect, useState } from 'react';
 
-import { login, getBattery, getBatteries } from '@/lib/battery-api';
-import { getEnergyLevel, getSitesStatus, getQuarantine } from '@/lib/site-api';
-import { getCpuUsage, getRamUsage, getProcesses, getNginxNetwork } from '@/lib/monitoring-server-api';
+import { login, getBattery } from '@/lib/battery-api';
+import { getEnergyLevel } from '@/lib/site-api';
+import {
+  getCpuUsage,
+  getRamUsage,
+  getProcesses,
+  getNginxNetwork,
+} from '@/lib/monitoring-server-api';
 
-import { Card, CardContent, CardDescription, CardHeader,CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Battery, Zap, Activity, Cpu, MemoryStick, Server,Network } from 'lucide-react';
+import {
+  Battery,
+  Zap,
+  Activity,
+  Cpu,
+  MemoryStick,
+  Server,
+  Network,
+} from 'lucide-react';
 
 export default function Admin() {
   // For the battery

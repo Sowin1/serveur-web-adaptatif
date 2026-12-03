@@ -104,7 +104,7 @@ export class TaskQueueService implements OnApplicationShutdown {
 
   /** Stops the running tasks and the planned runs when the application closes. */
   onApplicationShutdown(): void {
-    this.logger.log("Stopping running tasks");
+    this.logger.log('Stopping running tasks');
     for (const controller of this.controllers.values()) controller.abort();
     this.controllers.clear();
     for (const timer of this.timers.values()) clearTimeout(timer);
@@ -113,13 +113,13 @@ export class TaskQueueService implements OnApplicationShutdown {
 
   /** Returns every task, sorted by priority. */
   getTasks(): OptimizationTask[] {
-    this.logger.log("Get every task");
+    this.logger.log('Get every task');
     return this.tasks.map((task) => ({ ...task }));
   }
 
   /** Returns one task. Throws 404 if it does not exist. */
   getTask(taskId: string): OptimizationTask {
-    this.logger.log("Get a task");
+    this.logger.log('Get a task');
     return { ...this.find(taskId) };
   }
 
@@ -128,7 +128,7 @@ export class TaskQueueService implements OnApplicationShutdown {
    * Throws 409 if a task with the same id already exists.
    */
   register(definition: TaskDefinition): OptimizationTask {
-    this.logger.log("Adding task to the queue");
+    this.logger.log('Adding task to the queue');
     if (this.tasks.some((task) => task.id === definition.id)) {
       throw new ConflictException(`Task ${definition.id} already exists`);
     }
@@ -141,7 +141,7 @@ export class TaskQueueService implements OnApplicationShutdown {
 
   /** Applies a new operating level, then starts or suspends tasks. */
   applyLevel(level: OperatingLevel): OptimizationTask[] {
-    this.logger.log("Applying new operating level");
+    this.logger.log('Applying new operating level');
     this.level = level;
     this.schedule();
     this.persist();
@@ -153,7 +153,7 @@ export class TaskQueueService implements OnApplicationShutdown {
    * @param body { priority?: number, essential?: boolean }
    */
   updateSettings(taskId: string, body: unknown): OptimizationTask[] {
-    this.logger.log("Priority changes");
+    this.logger.log('Priority changes');
     const task = this.find(taskId);
     const settings = this.parseSettings(body);
     if (settings.essential !== undefined) task.essential = settings.essential;
@@ -197,7 +197,7 @@ export class TaskQueueService implements OnApplicationShutdown {
 
   /** Pauses a task (stops it if it runs). It will not restart until resumed. */
   pause(taskId: string): OptimizationTask {
-    this.logger.log("Pause the task");
+    this.logger.log('Pause the task');
     const task = this.find(taskId);
     if (['paused', 'done', 'failed'].includes(task.status)) {
       throw new ConflictException(`Task ${taskId} cannot be paused`);
@@ -212,7 +212,7 @@ export class TaskQueueService implements OnApplicationShutdown {
 
   /** Puts a paused task back in the queue, where it resumes from its progress. */
   resume(taskId: string): OptimizationTask {
-    this.logger.log("Task back to the queue");
+    this.logger.log('Task back to the queue');
     const task = this.find(taskId);
     if (task.status !== 'paused') {
       throw new ConflictException(`Task ${taskId} is not paused`);
@@ -225,7 +225,7 @@ export class TaskQueueService implements OnApplicationShutdown {
 
   /** Puts a finished or failed task back in the queue, from the start. */
   requeue(taskId: string): OptimizationTask {
-    this.logger.log("Back into the queue");
+    this.logger.log('Back into the queue');
     const task = this.find(taskId);
     if (task.status !== 'done' && task.status !== 'failed') {
       throw new ConflictException(`Task ${taskId} is not finished`);
@@ -277,14 +277,14 @@ export class TaskQueueService implements OnApplicationShutdown {
     task: OptimizationTask,
     level: OperatingLevel,
   ): boolean {
-    this.logger.log("Verification of reaching level");
+    this.logger.log('Verification of reaching level');
     if (level === 0) return false;
     return task.forced || task.essential || level >= task.minLevel;
   }
 
   /** Starts (or resumes) a task through the executor. */
   private start(task: OptimizationTask): void {
-    this.logger.log("Force starts of a task");
+    this.logger.log('Force starts of a task');
     const controller = new AbortController();
     this.controllers.set(task.id, controller);
     task.status = 'running';
@@ -439,7 +439,7 @@ export class TaskQueueService implements OnApplicationShutdown {
 
   /** Stops the executor of a running task, keeping its progress. */
   private abort(task: OptimizationTask): void {
-    this.logger.log("Stopping the task");
+    this.logger.log('Stopping the task');
     this.controllers.get(task.id)?.abort();
     this.controllers.delete(task.id);
   }
@@ -449,7 +449,7 @@ export class TaskQueueService implements OnApplicationShutdown {
     definition: TaskDefinition,
     priority: number,
   ): OptimizationTask {
-    this.logger.log("API state building");
+    this.logger.log('API state building');
     return {
       ...definition,
       priority,
@@ -470,7 +470,7 @@ export class TaskQueueService implements OnApplicationShutdown {
 
   /** Validates the body of updateSettings. Throws 400 if it is invalid. */
   private parseSettings(body: unknown): TaskSettings {
-    this.logger.log("Verification of the body");
+    this.logger.log('Verification of the body');
     if (typeof body !== 'object' || body === null) {
       throw new BadRequestException('Body must be a JSON object');
     }
@@ -497,7 +497,7 @@ export class TaskQueueService implements OnApplicationShutdown {
 
   /** Finds a task or throws 404. */
   private find(taskId: string): OptimizationTask {
-    this.logger.log("Finding a task");
+    this.logger.log('Finding a task');
     const task = this.tasks.find((t) => t.id === taskId);
     if (!task) throw new NotFoundException(`Task ${taskId} not found`);
     return task;

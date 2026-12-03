@@ -10,8 +10,8 @@ export class AuthController {
   /**
    * Api to login for the adminPanel
    * @param body the password
-   * @param reply 
-   * @returns 
+   * @param reply
+   * @returns
    */
   @Post('login')
   async login(
@@ -32,8 +32,8 @@ export class AuthController {
 
   /**
    * API that handle the logout
-   * @param reply 
-   * @returns 
+   * @param reply
+   * @returns
    */
   @Post('logout')
   logout(@Res({ passthrough: true }) reply: FastifyReply) {

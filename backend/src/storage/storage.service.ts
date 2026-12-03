@@ -168,11 +168,14 @@ export class StorageService implements OnModuleInit {
   }
 
   async addHistory(message: string): Promise<void> {
-  const history = this.get<Array<{ date: string; message: string }>>('history', []);
-  history.push({
-    date: new Date().toISOString(),
-    message,
-  });
-  await this.set('history', history.slice(-500));
+    const history = this.get<Array<{ date: string; message: string }>>(
+      'history',
+      [],
+    );
+    history.push({
+      date: new Date().toISOString(),
+      message,
+    });
+    await this.set('history', history.slice(-500));
   }
 }
