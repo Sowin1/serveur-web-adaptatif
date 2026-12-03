@@ -70,6 +70,12 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           path: frontend/
 
+      - name: Validate application artifacts
+        run: |
+          test -f backend/main.js
+          test -f frontend/.next/BUILD_ID
+          test -f frontend/package.json
+
       - name: Transfer workspace files
         run: |
           scp -C \
@@ -97,6 +103,12 @@ jobs:
           JWT_SECRET_PROJECT: ${{ secrets.JWT_SECRET_PROJECT}}
           STORAGE_FILE_PATH: ${{ vars.STORAGE_FILE_PATH }}
 
+      - name: Validate environment file
+        run: |
+          grep -q '^JWT_SECRET_PROJECT=.' .env
+          grep -q '^JWT_SECRET=.' .env
+          grep -q '^ADMIN_PASSWORD=.' .env
+
       - name: Transfer application builds
         run: |
           scp -r \
@@ -123,7 +135,7 @@ jobs:
             -i ~/.ssh/id_ed25519 \
             -p "${{ secrets.SSH_PORT }}" \
             "${{ secrets.SSH_USER }}@${{ secrets.VPS_IP }}" \
-            "cd '${{ vars.VPS_WORKDIR }}' && pnpm install --prod --frozen-lockfile && cd backend && (pm2 restart backend --update-env || pm2 start main.js --name backend) && cd ../frontend && (pm2 restart frontend --update-env || pm2 start node_modules/next/dist/bin/next --name frontend -- start -p 3002 -H 127.0.0.1) && pm2 save"
+            "set -e; cd '${{ vars.VPS_WORKDIR }}'; test -f frontend/.next/BUILD_ID; pnpm install --prod --frozen-lockfile; cd backend; (pm2 restart backend --update-env || pm2 start main.js --name backend); cd ../frontend; (pm2 restart frontend --update-env || pm2 start node_modules/next/dist/bin/next --name frontend -- start -p 3002 -H 127.0.0.1); sleep 3; curl --fail --silent --show-error http://127.0.0.1:3000/innovant/health >/dev/null; curl --fail --silent --show-error http://127.0.0.1:3002/ >/dev/null; pm2 save"
 
       - name: Cleanup workspace
         if: always()
